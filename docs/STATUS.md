@@ -77,7 +77,8 @@ Het deel voor de klant werkt, mobiel eerst. 113 toetsen, waarvan 39 nieuw.
 ## 3D en indeling (10 december 2026, op verzoek van Freek)
 
 - `src/three/Hok3D.tsx`: nachthok met dak, deur, nestkasten en eventueel de deuropener, en een ren met palen en gaas. Kleur, dak en gaas volgen de keuzes. Draaien en zoomen met OrbitControls. Wordt pas geladen als iemand de configurator opent (apart bestand van ongeveer 250 kB gezipt).
-- `src/ui/Weergave.tsx`: knoppen 3D en Plattegrond. Zonder WebGL alleen de plattegrond met een melding (B9, getoetst). Valt de 3D-weergave om, dan verschijnt ook de plattegrond.
+- Binnenkant: bij stap 4 (inrichting en extra's) kijkt de 3D-weergave vanzelf in het nachthok, zonder voorwand en dak. Je ziet nestkasten, zitstokken en het deurtje. Ook te kiezen met de knop Binnenkant.
+- `src/ui/Weergave.tsx`: knoppen 3D, Binnenkant en Plattegrond. Zonder WebGL alleen de plattegrond met een melding (B9, getoetst). Valt de 3D-weergave om, dan verschijnt ook de plattegrond.
 - De configurator heeft een nieuwe indeling: de weergave blijft in beeld terwijl je kiest (bovenaan op mobiel, links op een groter scherm, met de prijs eronder).
 - Het 3D-beeld zelf is niet bekeken: headless Chrome tekent geen frames. Het canvas laadt zonder fouten. Freek bekijkt het in zijn browser.
 

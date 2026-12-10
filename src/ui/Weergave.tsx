@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { Configuration } from '../core'
 import { Schets2D, schetsBeschrijving } from './Schets2D'
 
@@ -26,15 +26,26 @@ class TerugvalBijFout extends Component<{ fallback: ReactNode; children: ReactNo
   }
 }
 
-/** Weergave van het ontwerp: 3D als het kan, met een knop naar de 2D-plattegrond op schaal. */
-export function Weergave({ config }: { config: Configuration }) {
+type Modus = '3d' | 'binnen' | '2d'
+
+/**
+ * Weergave van het ontwerp: 3D als het kan, met knoppen voor de binnenkant en de 2D-plattegrond op schaal.
+ * `binnen`: bij de stap over de inrichting kijkt de 3D-weergave vanzelf in het nachthok.
+ */
+export function Weergave({ config, binnen = false }: { config: Configuration; binnen?: boolean }) {
   const [webgl] = useState(hasWebGL)
-  const [modus, setModus] = useState<'3d' | '2d'>(webgl ? '3d' : '2d')
-  const toon3D = webgl && modus === '3d'
+  const [modus, setModus] = useState<Modus>(webgl ? (binnen ? 'binnen' : '3d') : '2d')
+  const toon3D = webgl && modus !== '2d'
+
+  // Wisselt de stap, dan volgt de 3D-weergave mee. Heeft iemand zelf de plattegrond gekozen, dan blijft die staan.
+  useEffect(() => {
+    if (!webgl) return
+    setModus((huidig) => (huidig === '2d' ? huidig : binnen ? 'binnen' : '3d'))
+  }, [binnen, webgl])
   const beschrijving = schetsBeschrijving(config)
   const plattegrond = <Schets2D config={config} bare />
 
-  const knop = (id: '3d' | '2d', label: string, disabled = false) => (
+  const knop = (id: Modus, label: string, disabled = false) => (
     <button
       type="button"
       aria-pressed={modus === id}
@@ -53,6 +64,7 @@ export function Weergave({ config }: { config: Configuration }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Weergave kiezen" className="inline-flex rounded-control border border-line bg-surface p-0.5">
           {knop('3d', '3D', !webgl)}
+          {knop('binnen', 'Binnenkant', !webgl)}
           {knop('2d', 'Plattegrond')}
         </div>
         <p className="text-xs text-muted">{toon3D ? 'Sleep om te draaien, knijp of scroll om te zoomen.' : 'Op schaal, met maten.'}</p>
@@ -61,7 +73,7 @@ export function Weergave({ config }: { config: Configuration }) {
         {toon3D ? (
           <TerugvalBijFout fallback={plattegrond}>
             <Suspense fallback={<p className="p-4 text-sm text-muted">3D-weergave laden…</p>}>
-              <Hok3D config={config} label={`3D-weergave van je hok. ${beschrijving}`} />
+              <Hok3D config={config} binnen={modus === 'binnen'} label={`${modus === 'binnen' ? 'Binnenkant van het nachthok in 3D, zonder voorwand en dak' : '3D-weergave van je hok'}. ${beschrijving}`} />
             </Suspense>
           </TerugvalBijFout>
         ) : (
@@ -70,7 +82,7 @@ export function Weergave({ config }: { config: Configuration }) {
       </div>
       {!webgl ? <p className="text-sm">Je browser kan geen 3D tonen. Je ziet de plattegrond. Prijs en aanvragen werken gewoon.</p> : null}
       <figcaption className="sr-only text-sm text-muted lg:not-sr-only">
-        {beschrijving} {toon3D ? 'De hoogte van de ren is een aanname.' : 'Wit vierkant: nestkast. Oranje streep: zitstok.'}
+        {beschrijving} {modus === 'binnen' ? 'Binnenkant: de voorwand en het dak zijn weggelaten. Je ziet de nestkasten, de zitstokken en het deurtje.' : toon3D ? 'De hoogte van de ren is een aanname.' : 'Wit vierkant: nestkast. Oranje streep: zitstok.'}
       </figcaption>
     </figure>
   )

@@ -114,6 +114,7 @@ describe('configurator', () => {
     expect(screen.getByText(/Je browser kan geen 3D tonen/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Schets van je hok van bovenaf/ })).toBeInTheDocument()
     expect(screen.getByTestId('prijs-totaal')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Binnenkant' })).toBeDisabled()
   })
 
   it('heeft zes stappen en de stap staat in het adres', async () => {

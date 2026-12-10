@@ -17,6 +17,8 @@ const WALL_COLORS: Record<string, string> = {
 }
 
 const m = (mm: number) => mm / 1000
+/** Wanddikte in de binnenweergave. */
+const T = 0.02
 
 function Gaas({ w, h, position, rotation, heavy }: { w: number; h: number; position: [number, number, number]; rotation?: [number, number, number]; heavy: boolean }) {
   const step = heavy ? 0.1 : 0.15
@@ -34,7 +36,7 @@ function Gaas({ w, h, position, rotation, heavy }: { w: number; h: number; posit
   )
 }
 
-function Hok({ config }: { config: Configuration }) {
+function Hok({ config, binnen }: { config: Configuration; binnen: boolean }) {
   const cw = m(config.dimensions.coop.w)
   const cd = m(config.dimensions.coop.d)
   const ch = m(config.dimensions.coop.h)
@@ -46,6 +48,8 @@ function Hok({ config }: { config: Configuration }) {
   const roofThick = config.materials.roof === 'insulated' ? 0.1 : 0.04
   const nests = Math.min(config.parts.nest_boxes, 8)
   const nestW = Math.min(0.32, (cw - 0.1) / Math.max(nests, 1) - 0.04)
+  const perches = Math.min(config.parts.perches, 6)
+  const perchLen = Math.min(1, cw - 2 * T - 0.02)
 
   // Palen op de hoeken en ongeveer elke meter langs de rand van de ren.
   const posts: [number, number][] = []
@@ -60,18 +64,76 @@ function Hok({ config }: { config: Configuration }) {
 
   return (
     <group position={[-(cw + rw) / 2, 0, -Math.max(cd, rd) / 2]}>
-      {/* Nachthok */}
-      <mesh position={[cw / 2, ch / 2, cd / 2]} castShadow receiveShadow>
-        <boxGeometry args={[cw, ch, cd]} />
-        <meshStandardMaterial color={wall} roughness={0.85} />
-      </mesh>
-      {/* Lessenaarsdak, iets schuin en een beetje overstek */}
-      <mesh position={[cw / 2, ch + roofThick / 2 + 0.04, cd / 2]} rotation={[0.12, 0, 0]} castShadow>
-        <boxGeometry args={[cw + 0.12, roofThick, cd + 0.2]} />
-        <meshStandardMaterial color="#4a3b32" roughness={0.9} />
-      </mesh>
+      {binnen ? (
+        <>
+          {/* Binnenkant: vloer, achterwand en zijwanden. De voorwand en het dak zijn weggelaten. */}
+          <mesh position={[cw / 2, 0.01, cd / 2]} receiveShadow>
+            <boxGeometry args={[cw, 0.02, cd]} />
+            <meshStandardMaterial color="#d9c3a5" roughness={0.95} />
+          </mesh>
+          <mesh position={[cw / 2, ch / 2, T / 2]} receiveShadow>
+            <boxGeometry args={[cw, ch, T]} />
+            <meshStandardMaterial color={wall} roughness={0.85} />
+          </mesh>
+          <mesh position={[T / 2, ch / 2, cd / 2]} receiveShadow>
+            <boxGeometry args={[T, ch, cd]} />
+            <meshStandardMaterial color={wall} roughness={0.85} />
+          </mesh>
+          <mesh position={[cw - T / 2, ch / 2, cd / 2]} receiveShadow>
+            <boxGeometry args={[T, ch, cd]} />
+            <meshStandardMaterial color={wall} roughness={0.85} />
+          </mesh>
+          {/* Nestkasten tegen de achterwand, met een opening naar voren */}
+          {Array.from({ length: nests }, (_, i) => {
+            const x = T + 0.04 + nestW / 2 + i * (nestW + 0.04)
+            return (
+              <group key={`nb${i}`} position={[x, 0.17, T + 0.16]}>
+                <mesh castShadow>
+                  <boxGeometry args={[nestW, 0.3, 0.3]} />
+                  <meshStandardMaterial color="#e8dcc8" roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 0.02, 0.151]}>
+                  <boxGeometry args={[nestW * 0.6, 0.16, 0.004]} />
+                  <meshStandardMaterial color="#3a2f27" />
+                </mesh>
+              </group>
+            )
+          })}
+          {/* Zitstokken van 100 cm (korter als het hok smaller is), boven elkaar naar achteren oplopend */}
+          {Array.from({ length: perches }, (_, i) => {
+            const z = cd - 0.15 - (i * (cd - 0.55)) / Math.max(perches - 1, 1)
+            const y = Math.min(ch - 0.15, 0.35 + i * 0.12)
+            return (
+              <mesh key={`zb${i}`} position={[cw / 2, y, perches === 1 ? cd * 0.65 : z]} rotation={[0, 0, Math.PI / 2]} castShadow>
+                <cylinderGeometry args={[0.022, 0.022, perchLen, 12]} />
+                <meshStandardMaterial color="#9b6b3f" roughness={0.8} />
+              </mesh>
+            )
+          })}
+        </>
+      ) : (
+        <>
+          {/* Nachthok */}
+          <mesh position={[cw / 2, ch / 2, cd / 2]} castShadow receiveShadow>
+            <boxGeometry args={[cw, ch, cd]} />
+            <meshStandardMaterial color={wall} roughness={0.85} />
+          </mesh>
+          {/* Lessenaarsdak, iets schuin en een beetje overstek */}
+          <mesh position={[cw / 2, ch + roofThick / 2 + 0.04, cd / 2]} rotation={[0.12, 0, 0]} castShadow>
+            <boxGeometry args={[cw + 0.12, roofThick, cd + 0.2]} />
+            <meshStandardMaterial color="#4a3b32" roughness={0.9} />
+          </mesh>
+          {/* Nestkasten aan de achterkant */}
+          {Array.from({ length: nests }, (_, i) => (
+            <mesh key={i} position={[0.07 + nestW / 2 + i * (nestW + 0.04), ch * 0.4, -0.16]} castShadow>
+              <boxGeometry args={[nestW, 0.3, 0.32]} />
+              <meshStandardMaterial color={wall} roughness={0.9} />
+            </mesh>
+          ))}
+        </>
+      )}
       {/* Kipdeur 40 × 40 cm naar de ren */}
-      <mesh position={[cw + 0.006, 0.22, Math.min(cd, rd) / 2]}>
+      <mesh position={[binnen ? cw - T - 0.007 : cw + 0.006, 0.22, Math.min(cd, rd) / 2]}>
         <boxGeometry args={[0.012, 0.4, 0.4]} />
         <meshStandardMaterial color="#2b2a26" />
       </mesh>
@@ -81,13 +143,6 @@ function Hok({ config }: { config: Configuration }) {
           <meshStandardMaterial color="#6e7376" metalness={0.4} />
         </mesh>
       ) : null}
-      {/* Nestkasten aan de achterkant */}
-      {Array.from({ length: nests }, (_, i) => (
-        <mesh key={i} position={[0.07 + nestW / 2 + i * (nestW + 0.04), ch * 0.4, -0.16]} castShadow>
-          <boxGeometry args={[nestW, 0.3, 0.32]} />
-          <meshStandardMaterial color={wall} roughness={0.9} />
-        </mesh>
-      ))}
 
       {/* Ren: palen, bovenrand en gaas */}
       {posts.map(([x, z], i) => (
@@ -107,12 +162,19 @@ function Hok({ config }: { config: Configuration }) {
   )
 }
 
-export default function Hok3D({ config, label }: { config: Configuration; label: string }) {
-  const size = Math.max(m(config.dimensions.coop.w + config.dimensions.run.w), m(Math.max(config.dimensions.coop.d, config.dimensions.run.d)))
+export default function Hok3D({ config, label, binnen = false }: { config: Configuration; label: string; binnen?: boolean }) {
+  const { coop, run } = config.dimensions
+  const size = Math.max(m(coop.w + run.w), m(Math.max(coop.d, run.d)))
   const dist = size * 1.25 + 1
+  // Midden van het nachthok in wereldcoördinaten (de groep is gecentreerd op het hele ontwerp).
+  const coopCenter: [number, number, number] = [-m(coop.w + run.w) / 2 + m(coop.w) / 2, m(coop.h) / 2, -m(Math.max(coop.d, run.d)) / 2 + m(coop.d) / 2]
+  const binnenAfstand = Math.max(m(coop.w), m(coop.h)) * 1.3 + 0.6
+  const camera = binnen
+    ? { position: [coopCenter[0] - 0.15, coopCenter[1] + m(coop.h) * 0.9, coopCenter[2] + binnenAfstand] as [number, number, number], fov: 45 }
+    : { position: [dist * 0.55, dist * 0.6, dist] as [number, number, number], fov: 40 }
   return (
     <div role="img" aria-label={label} className="h-full w-full touch-none">
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [dist * 0.55, dist * 0.6, dist], fov: 40 }}>
+      <Canvas key={binnen ? 'binnen' : 'buiten'} shadows dpr={[1, 2]} camera={camera}>
         <color attach="background" args={['#eef3ea']} />
         <ambientLight intensity={0.75} />
         <directionalLight position={[4, 8, 6]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
@@ -120,14 +182,14 @@ export default function Hok3D({ config, label }: { config: Configuration; label:
           <planeGeometry args={[size * 4, size * 4]} />
           <meshStandardMaterial color="#a9c79a" />
         </mesh>
-        <Hok config={config} />
+        <Hok config={config} binnen={binnen} />
         <OrbitControls
           makeDefault
           enableDamping
-          target={[0, m(config.dimensions.coop.h) / 2, 0]}
+          target={binnen ? coopCenter : [0, m(coop.h) / 2, 0]}
           maxPolarAngle={Math.PI / 2.1}
           minDistance={1}
-          maxDistance={dist * 3}
+          maxDistance={binnen ? binnenAfstand * 3 : dist * 3}
         />
       </Canvas>
     </div>
