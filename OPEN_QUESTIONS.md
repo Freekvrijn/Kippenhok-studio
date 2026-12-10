@@ -22,6 +22,7 @@ Alles met `ASSUMPTION` is een keuze die we zelf hebben gemaakt omdat de echte in
 | A14 | `ASSUMPTION` Nachthok en ren staan in de schets en in de buitenmaat naast elkaar. Of het geheel in de tuin past, rekent de chat met die buitenmaat (ook gedraaid). | Er is geen tuinplanner (PRD FR-211). | De echte opstellingen per model. |
 | A15 | `ASSUMPTION` De kennisbank van de chat bestaat alleen uit de regelsets met hun nagelezen bron. | Er is nog geen kennisbank met teksten van het bedrijf. | Teksten over welzijn, bouw en onderhoud met bron en datum. |
 | A16 | `ASSUMPTION` De chat schermt e-mail, telefoon en postcode af voordat een bericht naar de AI gaat. Namen herkent hij niet. Daarom vraagt de chat er ook niet om. | Eenvoudige eerste versie van R3. | Een betere herkenning, of namen alleen via het formulier. |
+| A17 | `ASSUMPTION` In de 3D-weergave is de ren even hoog als het nachthok, het dak is een eenvoudig lessenaarsdak en de nestkasten hangen aan de achterkant. | De configuratie kent geen hoogte voor de ren en geen posities (zie A8). | Echte bouwtekeningen per model. |
 
 ## Nog uitzoeken (uit de intake en de praatplaat)
 

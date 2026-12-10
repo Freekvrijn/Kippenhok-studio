@@ -107,6 +107,15 @@ describe('configurator', () => {
     expect(screen.queryByRole('button', { name: 'Kies 2 nestkasten' })).not.toBeInTheDocument()
   })
 
+  it('toont zonder WebGL de plattegrond, en prijs en meldingen blijven werken (B9)', () => {
+    openPagina('/samenstellen')
+    expect(screen.getByRole('button', { name: '3D' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Plattegrond' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Je browser kan geen 3D tonen/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Schets van je hok van bovenaf/ })).toBeInTheDocument()
+    expect(screen.getByTestId('prijs-totaal')).toBeInTheDocument()
+  })
+
   it('heeft zes stappen en de stap staat in het adres', async () => {
     const user = userEvent.setup()
     openPagina('/samenstellen')

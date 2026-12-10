@@ -18,7 +18,7 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Volgende stap |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
-| 7 | 3D met React Three Fiber, alleen als er tijd over is | Nog niet begonnen |
+| 7 | 3D met React Three Fiber, alleen als er tijd over is | Eerste versie af (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
 ## Wat af is (ronde 1)
@@ -73,6 +73,13 @@ Het deel voor de klant werkt, mobiel eerst. 113 toetsen, waarvan 39 nieuw.
 - **Kleine aanpassing in de kern**: `footprint`, `fitsIn` en `formatDate`. Het herstellabel zegt nu "1 kip" in plaats van "1 kippen".
 - **Gecontroleerd** op 390 px en 1280 px breed met headless Chrome. Op een echte telefoon nog niet.
 - Nieuwe aannames A13 tot en met A16 staan in `OPEN_QUESTIONS.md`.
+
+## 3D en indeling (10 december 2026, op verzoek van Freek)
+
+- `src/three/Hok3D.tsx`: nachthok met dak, deur, nestkasten en eventueel de deuropener, en een ren met palen en gaas. Kleur, dak en gaas volgen de keuzes. Draaien en zoomen met OrbitControls. Wordt pas geladen als iemand de configurator opent (apart bestand van ongeveer 250 kB gezipt).
+- `src/ui/Weergave.tsx`: knoppen 3D en Plattegrond. Zonder WebGL alleen de plattegrond met een melding (B9, getoetst). Valt de 3D-weergave om, dan verschijnt ook de plattegrond.
+- De configurator heeft een nieuwe indeling: de weergave blijft in beeld terwijl je kiest (bovenaan op mobiel, links op een groter scherm, met de prijs eronder).
+- Het 3D-beeld zelf is niet bekeken: headless Chrome tekent geen frames. Het canvas laadt zonder fouten. Freek bekijkt het in zijn browser.
 
 ## Volgende stap: ronde 4 (medewerker en beheer)
 

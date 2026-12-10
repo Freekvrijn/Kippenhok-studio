@@ -18,7 +18,7 @@ export function schetsBeschrijving(config: Configuration): string {
  * 2D-plattegrond van nachthok en ren, op schaal en met maten.
  * De tekening rekent in millimeters. Nachthok links, ren rechts, zoals in de buitenmaat van de kern (footprint).
  */
-export function Schets2D({ config }: { config: Configuration }) {
+export function Schets2D({ config, bare = false }: { config: Configuration; bare?: boolean }) {
   // useId kan tekens bevatten die in url(#...) niet werken. Daarom alleen letters, cijfers, - en _.
   const id = `schets${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const { coop, run } = config.dimensions
@@ -69,13 +69,12 @@ export function Schets2D({ config }: { config: Configuration }) {
     )
   }
 
-  return (
-    <figure className="card space-y-3">
+  const svg = (
       <svg
         role="img"
         aria-labelledby={`${id}-titel ${id}-uitleg`}
         viewBox={`${-pad} ${-pad} ${W + pad * 2} ${D + pad * 1.5}`}
-        className="h-auto max-h-80 w-full"
+        className={bare ? 'h-full w-full' : 'h-auto max-h-80 w-full'}
       >
         <title id={`${id}-titel`}>Schets van je hok van bovenaf</title>
         <desc id={`${id}-uitleg`}>{schetsBeschrijving(config)}</desc>
@@ -117,6 +116,12 @@ export function Schets2D({ config }: { config: Configuration }) {
         {maat(-font * 0.9, 0, -font * 0.9, coop.d, formatMeters(coop.d), 'links')}
         {maat(W + font * 0.9, 0, W + font * 0.9, run.d, formatMeters(run.d), 'rechts')}
       </svg>
+  )
+  if (bare) return svg
+
+  return (
+    <figure className="card space-y-3">
+      {svg}
       <figcaption className="text-sm text-muted">
         {schetsBeschrijving(config)} Wit vierkant: nestkast. Oranje streep: zitstok.
       </figcaption>

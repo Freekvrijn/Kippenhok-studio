@@ -19,7 +19,7 @@ import {
 import { meldingenSamenvatting, Meldingen } from '../ui/Meldingen'
 import { OntwerpSamenvatting } from '../ui/OntwerpSamenvatting'
 import { PrijsPaneel } from '../ui/Prijs'
-import { Schets2D } from '../ui/Schets2D'
+import { Weergave } from '../ui/Weergave'
 import { MESH_LABELS, ROOF_LABELS, componentName } from '../ui/labels'
 
 const STAPPEN = [
@@ -76,7 +76,7 @@ function Keuzes<T extends string>({
         {items.map((item) => (
           <label
             key={item.value}
-            className="flex cursor-pointer gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+            className="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
           >
             <input
               type="radio"
@@ -236,10 +236,17 @@ export function ConfiguratorPage() {
         Indicatieprijs: {prijsKort}. Meldingen: {meldingenSamenvatting(validation)}.
       </p>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-6">
-          <Schets2D config={design} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        {/* De weergave blijft in beeld terwijl je kiest: bovenaan op mobiel, links op een groter scherm. */}
+        <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 py-2 lg:top-4 lg:mx-0 lg:self-start lg:p-0">
+          <Weergave config={design} />
+          <p className="mt-3 hidden items-baseline justify-between rounded-card border border-line bg-surface px-4 py-3 lg:flex">
+            <span className="text-sm text-muted">Indicatieprijs, inclusief btw</span>
+            <span className="text-xl font-bold tabular-nums">{prijsKort}</span>
+          </p>
+        </div>
 
+        <div className="min-w-0 space-y-6">
           <section aria-labelledby="stap-titel" className="card space-y-5">
             <h2 id="stap-titel" ref={titelRef} tabIndex={-1} className="text-xl font-bold">
               Stap {stap} van {STAPPEN.length}: {STAPPEN[stap - 1]!.titel}
@@ -447,12 +454,10 @@ export function ConfiguratorPage() {
               ) : null}
             </div>
           </section>
-        </div>
 
-        <aside aria-label="Prijs en meldingen" className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <PrijsPaneel price={price} kind="indicatieprijs" />
           <Meldingen validation={validation} onFix={fix} />
-        </aside>
+        </div>
       </div>
 
       {/* Prijsbalk op mobiel die onderaan blijft staan (PRD 14.3, K2). Sticky in plaats van fixed, zodat hij de voettekst niet bedekt. */}
