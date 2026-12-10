@@ -45,7 +45,7 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 
 | Map | Inhoud |
 | --- | --- |
-| `src/core` | Configuratieschema, regelmotor en prijsmotor. Puur TypeScript. Komt in ronde 2. |
+| `src/core` | Configuratieschema, regelmotor en prijsmotor. Puur TypeScript, met 18 golden cases. |
 | `src/customer` | Schermen voor de klant |
 | `src/backoffice` | Schermen voor medewerker en beheerder |
 | `src/ai` | AI-laag met tools en controle op getallen. Komt in ronde 3. |

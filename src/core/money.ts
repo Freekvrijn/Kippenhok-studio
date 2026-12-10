@@ -1,0 +1,43 @@
+import type { Cents, Unit } from './types'
+
+/** Btw over een bedrag in centen. Rondt af op hele centen, een halve cent gaat omhoog. Rekent alleen met gehele getallen. */
+export function taxCents(amount: Cents, ratePct: number): Cents {
+  return Math.floor((amount * ratePct + 50) / 100)
+}
+
+/** Regelbedrag voor een aantal in duizendsten. Een halve cent gaat omhoog. */
+export function lineCents(qtyMilli: number, unitCents: Cents): Cents {
+  return Math.floor((qtyMilli * unitCents + 500) / 1000)
+}
+
+const NBSP = String.fromCharCode(160)
+
+/** "€ 608,29", met een vaste spatie na het euroteken. Altijd dezelfde schrijfwijze, zodat een bedrag overal letterlijk gelijk is. */
+export function formatEuro(cents: Cents): string {
+  const negative = cents < 0
+  const abs = Math.abs(cents)
+  const euros = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  const rest = (abs % 100).toString().padStart(2, '0')
+  return `${negative ? '-' : ''}€${NBSP}${euros},${rest}`
+}
+
+/** Getal met een Nederlandse komma en maximaal twee decimalen, zonder overbodige nullen. */
+export function formatNumber(value: number): string {
+  const rounded = Math.round(value * 100) / 100
+  return rounded.toString().replace('.', ',')
+}
+
+/** "3 stuks", "0,96 m²", "10 m". */
+export function formatQty(qtyMilli: number, unit: Unit): string {
+  const value = formatNumber(qtyMilli / 1000)
+  if (unit === 'm2') return `${value} m²`
+  if (unit === 'm') return `${value} m`
+  return `${value} ${qtyMilli === 1000 ? 'stuk' : 'stuks'}`
+}
+
+/** Millimeters als meters: 1200 wordt "1,2 m". */
+export function formatMeters(mm: number): string {
+  return `${formatNumber(mm / 1000)} m`
+}

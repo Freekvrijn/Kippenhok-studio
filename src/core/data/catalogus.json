@@ -1,0 +1,65 @@
+{
+  "demo": true,
+  "source": "Fictieve demo-data uit bijlage E van de PRD. Heeft niets te maken met echte producten of prijzen.",
+  "models": [
+    {
+      "id": "DEMO-STARTER",
+      "name": "Starterhok",
+      "description": "Klein hok voor 2 tot 4 kippen.",
+      "coop": {
+        "w": { "min": 900, "max": 1500, "step": 100, "standard": 1200 },
+        "d": { "min": 600, "max": 900, "step": 100, "standard": 800 },
+        "h": { "min": 800, "max": 1000, "step": 100, "standard": 900 }
+      },
+      "run": {
+        "w": { "min": 1000, "max": 4000, "step": 500, "standard": 2000 },
+        "d": { "min": 1000, "max": 6000, "step": 500, "standard": 3000 }
+      },
+      "capacity": { "min": 2, "max": 4 }
+    },
+    {
+      "id": "DEMO-FAMILIE",
+      "name": "Familiehok",
+      "description": "Ruimer hok voor 4 tot 8 kippen.",
+      "coop": {
+        "w": { "min": 1200, "max": 2400, "step": 100, "standard": 1800 },
+        "d": { "min": 900, "max": 1200, "step": 100, "standard": 1000 },
+        "h": { "min": 1000, "max": 1400, "step": 100, "standard": 1200 }
+      },
+      "run": {
+        "w": { "min": 1000, "max": 4000, "step": 500, "standard": 3000 },
+        "d": { "min": 1000, "max": 6000, "step": 500, "standard": 6000 }
+      },
+      "capacity": { "min": 4, "max": 8 }
+    }
+  ],
+  "components": [
+    { "sku": "DEMO-PAN-120", "name": "Wandpaneel 120 cm", "unit": "stuk", "category": "wand" },
+    { "sku": "DEMO-PAN-60", "name": "Wandpaneel 60 cm", "unit": "stuk", "category": "wand" },
+    { "sku": "DEMO-VLO-STD", "name": "Vloerplaat standaard", "unit": "m2", "category": "vloer" },
+    { "sku": "DEMO-DAK-STD", "name": "Dak standaard (hout)", "unit": "stuk", "category": "dak" },
+    { "sku": "DEMO-DAK-ISO", "name": "Dak met isolatie", "unit": "stuk", "category": "dak" },
+    { "sku": "DEMO-DEUR-40", "name": "Kipdeur 40 × 40", "unit": "stuk", "category": "deur" },
+    { "sku": "DEMO-NEST-3", "name": "Nestkast (3 kippen)", "unit": "stuk", "category": "inrichting" },
+    { "sku": "DEMO-ZIT-100", "name": "Zitstok 100 cm", "unit": "stuk", "category": "inrichting" },
+    { "sku": "DEMO-GAAS-ST", "name": "Gaas standaard", "unit": "m", "category": "gaas" },
+    { "sku": "DEMO-GAAS-ZW", "name": "Gaas zwaar (extra veilig)", "unit": "m", "category": "gaas" },
+    {
+      "sku": "DEMO-KLEUR-MAAT",
+      "name": "Kleur op maat",
+      "unit": "stuk",
+      "category": "afwerking",
+      "note": "ASSUMPTION: staat bewust zonder prijs in de testprijslijst. Zo zie je wat er gebeurt als een prijs ontbreekt."
+    },
+    { "sku": "DEMO-SLOT", "name": "Roofdierveilig slot", "unit": "stuk", "category": "extra" },
+    { "sku": "DEMO-AUTO", "name": "Automatische deuropener", "unit": "stuk", "category": "extra" },
+    { "sku": "DEMO-MONT", "name": "Montage door ons", "unit": "stuk", "category": "dienst" }
+  ],
+  "colors": [
+    { "id": "naturel", "name": "Naturel hout", "sku": null },
+    { "id": "groen", "name": "Mosgroen", "sku": null },
+    { "id": "antraciet", "name": "Antraciet", "sku": null },
+    { "id": "op_maat", "name": "Kleur op maat", "sku": "DEMO-KLEUR-MAAT" }
+  ],
+  "extras": ["DEMO-SLOT", "DEMO-AUTO"]
+}

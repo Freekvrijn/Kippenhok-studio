@@ -8,10 +8,16 @@ Alles met `ASSUMPTION` is een keuze die we zelf hebben gemaakt omdat de echte in
 | --- | --- | --- | --- |
 | A1 | `ASSUMPTION` Alle prijzen, modellen en onderdelen komen uit de fictieve demo-data in bijlage E van de PRD. | Er is geen echte prijslijst. | Een export van onderdelen en prijsregels. |
 | A2 | `ASSUMPTION` De demo heeft twee modellen: Starterhok en Familiehok. Het verplaatsbare rennetje doet niet mee. | De eerste proef blijft klein. | Besluit welke modellen in een echte proef komen. |
-| A3 | `ASSUMPTION` De regels voor dierenwelzijn zijn de voorbeeldregelsets uit PRD 8.4. De bronnen zijn nog niet gecontroleerd. | Er is nog geen bron gekozen. | Een gekozen bron met een controle van de getallen. |
+| A3 | `ASSUMPTION` De regels voor dierenwelzijn zijn twee voorbeeldregelsets (PRD 8.4). Standaard is de set met 3 m² ren per kip actief. De getallen zijn op 10 december 2026 nagelezen in de twee bronnen (zie `src/core/data/regelsets.json`). | Er is nog geen bron gekozen. | Besluit welke bron we volgen. Dat hoort een mens te beslissen. |
 | A4 | `ASSUMPTION` Minimaal 15 golden cases voor de prijs. De PRD vraagt er 30, afgesproken met een medewerker. | Omvang van de schoolopdracht. | 30 cases met prijzen die een medewerker heeft nagerekend. |
 | A5 | `ASSUMPTION` De demo heet "Hok-Studio" en gebruikt een neutraal thema met een plaatshouder-logo. | Er is geen huisstijl aangeleverd en geen toestemming voor de naam. | Huisstijlbestanden en toestemming. |
 | A6 | `ASSUMPTION` Btw is 21 procent en prijzen voor klanten zijn inclusief btw. | Standaard uit de PRD (9.3 en FR-402). | Bevestiging van de btw-instellingen. |
+| A7 | `ASSUMPTION` De kleuren naturel, mosgroen en antraciet hebben geen meerprijs. "Kleur op maat" staat bewust zonder prijs in de testprijslijst. | Zo is te zien wat er gebeurt als een prijs ontbreekt (leerdoel 1). | Echte kleuren en prijzen. |
+| A8 | `ASSUMPTION` Een ontwerp bevat aantallen (nestkasten, zitstokken) en geen posities van onderdelen. | De demo heeft geen sleep-en-plaats-planner. | Een planner met posities, zoals in PRD 7.2. |
+| A9 | `ASSUMPTION` Bouwregels: panelen volgen uit de omtrek van het nachthok (eerst 120 cm, de rest 60 cm), de vloer uit het oppervlak en het gaas uit de omtrek van de ren. | Bijlage E noemt wel onderdelen maar geen bouwregels. | De echte bouwregels per model. |
+| A10 | `ASSUMPTION` Standaardmaten: Starterhok 1,2 × 0,8 × 0,9 m, Familiehok 1,8 × 1,0 × 1,2 m. Wijkt het nachthok daarvan af, dan komt er een maatwerktoeslag van € 35,00 bij. Stappen van 10 cm. | Bijlage E geeft alleen de kleinste en grootste maat. Het bedrag komt uit het voorbeeld in PRD 9.7. | Echte standaardmaten en de echte regel voor maatwerk. |
+| A11 | `ASSUMPTION` De ren is 1 tot 4 m breed en 1 tot 6 m diep, in stappen van 50 cm. | Bijlage E noemt geen maten voor de ren. | Echte maten. |
+| A12 | `ASSUMPTION` Te weinig ruimte per kip is een blokkade. De klant mag wel aanvragen, maar een medewerker moet beslissen (R5 en acceptatiecriterium B5). Te weinig nestkasten of zitstok is een waarschuwing. | De PRD noemt beide niveaus. | Besluit per regel hoe zwaar die weegt. |
 
 ## Nog uitzoeken (uit de intake en de praatplaat)
 

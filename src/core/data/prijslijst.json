@@ -1,0 +1,27 @@
+{
+  "id": "demo_testprijzen_2026_12",
+  "version": 1,
+  "name": "Testprijslijst demo",
+  "test_prices": true,
+  "valid_from": "2026-12-01",
+  "updated_at": "2026-12-10",
+  "currency": "EUR",
+  "prices": {
+    "DEMO-PAN-120": 4500,
+    "DEMO-PAN-60": 2600,
+    "DEMO-VLO-STD": 3200,
+    "DEMO-DAK-STD": 12000,
+    "DEMO-DAK-ISO": 18500,
+    "DEMO-DEUR-40": 2800,
+    "DEMO-NEST-3": 3500,
+    "DEMO-ZIT-100": 900,
+    "DEMO-GAAS-ST": 700,
+    "DEMO-GAAS-ZW": 1100,
+    "DEMO-SLOT": 1500,
+    "DEMO-AUTO": 8900,
+    "DEMO-MONT": 7500
+  },
+  "surcharges": { "custom_size": 3500 },
+  "delivery": { "AREA_A": 4900, "AREA_B": 6900, "pickup": 0 },
+  "tax": { "class": "standard", "rate_pct": 21 }
+}

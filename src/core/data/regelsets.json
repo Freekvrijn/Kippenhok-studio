@@ -1,0 +1,163 @@
+[
+  {
+    "id": "welzijn_zorgboeren_v1",
+    "version": 1,
+    "kind": "welzijn",
+    "name": "Voorbeeldregelset ruimte per kip (3 m² ren)",
+    "source": "Factsheet kip op zorgboeren.nl (welzijnswijzer)",
+    "source_checked": true,
+    "source_note": "Nagelezen op 10 december 2026. In de bron staat: \"Een nachthok is minimaal 1 m2 per drie kippen. Een ren is minimaal 3 m2 per kip.\" Of dit de bron wordt die we volgen, is nog niet besloten.",
+    "status": "actief",
+    "rules": [
+      {
+        "id": "ren_oppervlak_min",
+        "severity": "blocking",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "run_area_m2",
+          "amount": 3,
+          "per_hens": 1
+        },
+        "message_nl": "Voor {count} kippen is volgens deze richtlijn een ren van minimaal {needed} m² nodig. Jouw ren is {actual} m²."
+      },
+      {
+        "id": "nachthok_oppervlak_min",
+        "severity": "blocking",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "coop_area_m2",
+          "amount": 1,
+          "per_hens": 3
+        },
+        "message_nl": "Voor {count} kippen is volgens deze richtlijn een nachthok van minimaal {needed} m² nodig. Jouw nachthok is {actual} m²."
+      }
+    ],
+    "source_url": "https://www.zorgboeren.nl/images/Documenten/handleidingen/dierwelzijn/welzijnswijzer-kip2.pdf"
+  },
+  {
+    "id": "welzijn_vlaanderen_v1",
+    "version": 1,
+    "kind": "welzijn",
+    "name": "Voorbeeldregelset ruimte per kip (2 m² ren)",
+    "source": "Vlaamse overheid, Huisdierinfo: huisdierwijzer kip",
+    "source_checked": true,
+    "source_note": "Nagelezen op 10 december 2026. In de bron staat: \"Reken voor de buitenren op minimaal 2 maar liever 5 m² per kip.\" en \"Voor drie kippen van gemiddelde grootte is een binnenhok van minimaal 0,75 m² oppervlakte [...] nodig.\" Of dit de bron wordt die we volgen, is nog niet besloten.",
+    "status": "voorbeeld",
+    "rules": [
+      {
+        "id": "ren_oppervlak_min",
+        "severity": "blocking",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "run_area_m2",
+          "amount": 2,
+          "per_hens": 1
+        },
+        "message_nl": "Voor {count} kippen is volgens deze richtlijn een ren van minimaal {needed} m² nodig. Jouw ren is {actual} m²."
+      },
+      {
+        "id": "nachthok_oppervlak_min",
+        "severity": "blocking",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "coop_area_m2",
+          "amount": 0.75,
+          "per_hens": 3
+        },
+        "message_nl": "Voor {count} kippen is volgens deze richtlijn een nachthok van minimaal {needed} m² nodig. Jouw nachthok is {actual} m²."
+      },
+      {
+        "id": "ren_oppervlak_liever",
+        "severity": "tip",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "run_area_m2",
+          "amount": 5,
+          "per_hens": 1
+        },
+        "message_nl": "Meer ruimte is beter. Deze richtlijn noemt liever {needed} m² ren voor {count} kippen. Jouw ren is {actual} m²."
+      }
+    ],
+    "source_url": "https://www.vlaanderen.be/huisdierinfo/huisdierwijzers/vogels/kip"
+  },
+  {
+    "id": "inrichting_demo_v1",
+    "version": 1,
+    "kind": "inrichting",
+    "name": "Inrichting volgens de demo-catalogus",
+    "source": "Fictieve demo-catalogus (bijlage E van de PRD)",
+    "source_checked": true,
+    "source_note": "Dit zijn verzonnen waarden uit de demo-data, geen norm voor dierenwelzijn.",
+    "status": "actief",
+    "rules": [
+      {
+        "id": "nestkasten_min",
+        "severity": "warning",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "nest_boxes",
+          "amount": 1,
+          "per_hens": 3
+        },
+        "message_nl": "Eén nestkast is bedoeld voor 3 kippen. Voor {count} kippen zijn er {needed} nodig. Je hebt er {actual}."
+      },
+      {
+        "id": "zitstok_min",
+        "severity": "warning",
+        "check": {
+          "op": "min_per_hens",
+          "metric": "perch_cm",
+          "amount": 25,
+          "per_hens": 1
+        },
+        "message_nl": "Elke kip heeft 25 cm zitstok nodig. Voor {count} kippen is dat {needed} cm. Je hebt {actual} cm."
+      }
+    ],
+    "source_url": null
+  },
+  {
+    "id": "techniek_demo_v1",
+    "version": 1,
+    "kind": "techniek",
+    "name": "Techniek en levering (demo)",
+    "source": "Fictieve demo-catalogus (bijlage E van de PRD)",
+    "source_checked": true,
+    "source_note": "Dit zijn verzonnen bouwregels voor de demo.",
+    "status": "actief",
+    "rules": [
+      {
+        "id": "maten_binnen_model",
+        "severity": "blocking",
+        "check": {
+          "op": "model_range"
+        },
+        "message_nl": "Deze maten kunnen we bij het {model} niet bouwen. Kies maten binnen de grenzen van het model."
+      },
+      {
+        "id": "model_capaciteit",
+        "severity": "warning",
+        "check": {
+          "op": "model_capacity"
+        },
+        "message_nl": "Het {model} is bedoeld voor {min} tot {max} kippen. Jij hebt {count} kippen opgegeven."
+      },
+      {
+        "id": "montage_alleen_bij_bezorging",
+        "severity": "blocking",
+        "check": {
+          "op": "mounting_needs_delivery"
+        },
+        "message_nl": "Montage kan alleen als we het hok bezorgen. Je hebt ophalen gekozen."
+      },
+      {
+        "id": "gaas_zwaar_tip",
+        "severity": "tip",
+        "check": {
+          "op": "recommend_heavy_mesh"
+        },
+        "message_nl": "Zwaar gaas beschermt beter tegen roofdieren zoals een vos of marter."
+      }
+    ],
+    "source_url": null
+  }
+]

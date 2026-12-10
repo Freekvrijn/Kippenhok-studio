@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 10 december 2026, na ronde 1.
+Laatst bijgewerkt: 10 december 2026, na ronde 2.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -13,8 +13,8 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | Ronde | Inhoud | Stand |
 | --- | --- | --- |
 | 1 | Fundering en uitrol | Af |
-| 2 | Kern: configuratieschema, regelmotor, prijsmotor, minimaal 15 golden cases | Volgende stap |
-| 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Nog niet begonnen |
+| 2 | Kern: configuratieschema, regelmotor, prijsmotor, 18 golden cases | Af |
+| 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Volgende stap |
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Nog niet begonnen |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
@@ -38,17 +38,35 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 2. De naam op de site is "Hok-Studio". Kippenhuis.nl staat alleen in de banner en op "Over dit project".
 3. Gemini is ronde 6, na het testverslag en vóór 3D.
 
-## Volgende stap: ronde 2
+## Wat af is (ronde 2)
 
-Bouw `src/core`, puur TypeScript:
+Alles staat in `src/core`, puur TypeScript zonder React. Begin bij `src/core/index.ts`.
 
-- Configuratieschema volgens bijlage G van de PRD.
-- Demo-data uit bijlage E als JSON, met een prijslijst met versie. Alleen Starterhok en Familiehok.
-- Prijsmotor in hele centen volgens hoofdstuk 9. Ontbreekt een prijs, dan stopt de motor, noemt hij het onderdeel en geeft hij geen totaal.
-- Regelmotor volgens hoofdstuk 8, met regels als data: dierenwelzijn (twee voorbeeldregelsets) en techniek. Ernst: tip, waarschuwing, blokkade.
-- Toetsen: unit, eigenschappen en minimaal 15 golden cases. Neem de voorbeeldberekening uit PRD 9.7 mee (64.977 cent).
-- Voor leerdoel 1: één hokmodel, een basisopstelling en dezelfde opstelling met één extra optie, plus een geval met een ontbrekende prijs.
-- Controleer de twee bronnen voor dierenwelzijn. Lukt dat niet, zet dan "bron nog niet gecontroleerd" bij de regelset.
+- `types.ts`: alle typen. Een ontwerp is een `Configuration` (bijlage G2, vereenvoudigd: aantallen en geen posities).
+- `data/`: de fictieve catalogus, de testprijslijst (`demo_testprijzen_2026_12@1`) en de regelsets als JSON.
+- `bom.ts`: `buildBom(config)` maakt de stuklijst, zonder prijzen.
+- `price.ts`: `priceConfiguration(config, options)` is de enige plek waar een bedrag wordt berekend. Alles in hele centen. De uitkomst is `{ ok: true, breakdown }` of `{ ok: false, problems, lines }`. Bij `ok: false` bestaat er geen totaal.
+- Ontbreekt een prijs (kies kleur "op_maat"), dan stopt de motor en noemt hij het onderdeel. Een medewerker kan dat oplossen met `options.manual_prices`, altijd met reden. Kortingen gaan via `options.adjustments`, ook altijd met reden en als aparte regel.
+- `rules.ts`: `validateConfiguration(config, { welfareSet })` geeft blokkades, waarschuwingen en tips met herstelvoorstellen. `applyFix(config, fix)` past een voorstel toe. Ontbreekt het aantal kippen, dan komt er een blokkade `aantal_kippen_ontbreekt` en een lijst `unchecked` met de regels die niet gecontroleerd zijn.
+- `money.ts`: `formatEuro` en andere schrijfwijzen. Gebruik die overal, zodat een bedrag overal letterlijk gelijk is.
+- `golden/prijs.golden.ts`: 18 golden cases met een handberekening in tekst. `BASIS`, `BASIS_MET_OPTIE` en `BASIS_ZONDER_PRIJS` zijn de drie gevallen voor leerdoel 1 (G01, G02, G03).
+- 74 toetsen: golden cases, unit, regels en eigenschappen met 300 willekeurige ontwerpen.
+- De twee bronnen voor dierenwelzijn zijn nagelezen. De getallen kloppen met de bron. Welke bron we volgen is nog niet besloten.
+
+## Volgende stap: ronde 3 (klant)
+
+Bouw het klantdeel op de kern. Mobiel eerst.
+
+- **Opslag.** Een Zustand-store met persist (sleutel begint met `hokstudio:`) voor het huidige ontwerp, de aanvragen, de offertes en het auditlog. `resetDemo()` in `src/app/demoStore.ts` wist al alles met dat voorvoegsel. Zet in ronde 4 twee aanvragen klaar: één volledige en één zonder aantal kippen.
+- **Wizard** (`/samenstellen`): model en aantal kippen, afmetingen, dak, gaas en kleur, inrichting en extra's, bezorging en montage, overzicht. Voeg de nieuwe paden toe aan `roleForPath` in `src/app/roles.ts`.
+- **2D-schets** als SVG: plattegrond van nachthok en ren op schaal, met maten.
+- **Live prijs** met uitklapbare opbouw, label "indicatieprijs", "testprijzen" en de datum van de prijslijst. Bij `ok: false`: geen bedrag, wel de melding wat ontbreekt.
+- **Regelmeldingen** in drie niveaus met de knop voor het herstelvoorstel en de bron erbij.
+- **AI-laag** in `src/ai`: interface `LLMProvider`, de tools uit bijlage D van de PRD boven op `src/core`, een `DemoProvider` met vaste intenties (voorbeeldgesprekken F1 tot en met F5 en de systeemprompt uit bijlage H) en een controle die elke AI-tekst tegenhoudt als er een bedrag of maat in staat die niet letterlijk uit een tool komt. Label elke AI-tekst als "AI-demo".
+- **Advies-chat** (`/advies`) met knoppen voor snelle antwoorden en een kaart met het voorstel en "Open in de configurator".
+- **Aanvraag** (`/aanvraag`): formulier dat vooraf is ingevuld met verzonnen gegevens, met de melding dat je geen echte gegevens invult. Daarna een bevestiging met referentienummer en status.
+- **Offertepagina** voor de klant met print-CSS. Zolang een medewerker niet heeft goedgekeurd staat er "indicatieprijs" en is er geen offerte.
+- Toetsen: de prijs in chat, configurator en offerte is op de cent gelijk (acceptatiecriterium B1). De controle op getallen houdt een verzonnen bedrag tegen (B2).
 
 ## Werkafspraken
 
