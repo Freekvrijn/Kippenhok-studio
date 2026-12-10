@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "./ui/tokens.css";
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface p-5;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink no-underline;
+  }
+
+  .btn:hover {
+    @apply border-accent;
+  }
+
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent;
+  }
+
+  .btn-primary:hover {
+    @apply border-accent-strong bg-accent-strong;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold tracking-widest text-muted uppercase;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
