@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 
 describe('demo-melding en vindbaarheid', () => {
-  it.each(['/', '/medewerker', '/beheer', '/testverslag', '/over', '/bestaat-niet'])(
+  it.each(['/', '/advies', '/samenstellen', '/aanvraag', '/offerte/HS-2026-1001', '/medewerker', '/beheer', '/testverslag', '/over', '/bestaat-niet'])(
     'toont de banner op %s',
     (pad) => {
       openPagina(pad)
@@ -70,6 +70,9 @@ describe('demo-rollen', () => {
     expect(roleForPath('/medewerker')).toBe('medewerker')
     expect(roleForPath('/medewerker/aanvraag/1')).toBe('medewerker')
     expect(roleForPath('/beheer')).toBe('beheerder')
+    expect(roleForPath('/advies')).toBe('klant')
+    expect(roleForPath('/samenstellen')).toBe('klant')
+    expect(roleForPath('/offerte/HS-2026-1001')).toBe('klant')
     expect(roleForPath('/over')).toBeNull()
     expect(roleForPath('/testverslag')).toBeNull()
   })

@@ -118,7 +118,7 @@ function perHensFixes(
 
   const maxHens = Math.floor((actual * rule.per_hens) / (rule.amount * factor))
   if ((rule.metric === 'run_area_m2' || rule.metric === 'coop_area_m2') && maxHens >= 1 && maxHens < count) {
-    fixes.push({ action: 'set_animals', to: maxHens, label: `Kies voor maximaal ${maxHens} kippen` })
+    fixes.push({ action: 'set_animals', to: maxHens, label: `Kies voor maximaal ${maxHens} ${maxHens === 1 ? 'kip' : 'kippen'}` })
   }
   return fixes
 }

@@ -1,12 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { RoleId } from './roles'
+import { STORAGE_PREFIX } from './storage'
+import { resetStudio } from './studioStore'
 
-/**
- * Alle demo-gegevens in localStorage beginnen met dit voorvoegsel.
- * Zo kan "Demo resetten" ze in één keer wissen.
- */
-export const STORAGE_PREFIX = 'hokstudio:'
+export { STORAGE_PREFIX }
 
 interface DemoState {
   role: RoleId
@@ -32,4 +30,5 @@ export function resetDemo(): void {
   }
   keys.forEach((key) => localStorage.removeItem(key))
   useDemoStore.setState({ role: 'klant' })
+  resetStudio()
 }

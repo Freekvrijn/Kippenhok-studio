@@ -1,6 +1,10 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { AanvragenPage } from './backoffice/AanvragenPage'
 import { BeheerPage } from './backoffice/BeheerPage'
+import { AanvraagPage } from './customer/AanvraagPage'
+import { AdviesPage } from './customer/AdviesPage'
+import { ConfiguratorPage } from './customer/ConfiguratorPage'
+import { OffertePage } from './customer/OffertePage'
 import { StartPage } from './customer/StartPage'
 import { NietGevondenPage } from './pages/NietGevondenPage'
 import { OverPage } from './pages/OverPage'
@@ -17,6 +21,10 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<StartPage />} />
+          <Route path="advies" element={<AdviesPage />} />
+          <Route path="samenstellen" element={<ConfiguratorPage />} />
+          <Route path="aanvraag" element={<AanvraagPage />} />
+          <Route path="offerte/:ref" element={<OffertePage />} />
           <Route path="medewerker" element={<AanvragenPage />} />
           <Route path="beheer" element={<BeheerPage />} />
           <Route path="testverslag" element={<TestverslagPage />} />

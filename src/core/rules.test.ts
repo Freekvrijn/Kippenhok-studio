@@ -30,7 +30,7 @@ describe('regelmotor: dierenwelzijn', () => {
     const ren = find(config, 'ren_oppervlak_min')
     expect(ren?.severity).toBe('blocking')
     expect(ren?.message).toBe('Voor 10 kippen is volgens deze richtlijn een ren van minimaal 30 m² nodig. Jouw ren is 4 m².')
-    expect(ren?.fix_suggestions).toContainEqual({ action: 'set_animals', to: 1, label: 'Kies voor maximaal 1 kippen' })
+    expect(ren?.fix_suggestions).toContainEqual({ action: 'set_animals', to: 1, label: 'Kies voor maximaal 1 kip' })
     expect(validateConfiguration(config).valid).toBe(false)
   })
 

@@ -22,12 +22,17 @@ export const ROLES: readonly RoleInfo[] = [
 /** Pagina's die bij elke rol horen, zoals het testverslag. Daar blijft de laatst gekozen rol staan. */
 const SHARED_PATHS = ['/over', '/testverslag']
 
+/** Pagina's van de klant. */
+const CUSTOMER_PATHS = ['/advies', '/samenstellen', '/aanvraag', '/offerte']
+
+const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)
+
 /** Welke rol hoort bij dit pad? Geeft null bij gedeelde of onbekende pagina's. */
 export function roleForPath(pathname: string): RoleId | null {
-  if (pathname === '/medewerker' || pathname.startsWith('/medewerker/')) return 'medewerker'
-  if (pathname === '/beheer' || pathname.startsWith('/beheer/')) return 'beheerder'
-  if (SHARED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null
-  if (pathname === '/') return 'klant'
+  if (under(pathname, '/medewerker')) return 'medewerker'
+  if (under(pathname, '/beheer')) return 'beheerder'
+  if (SHARED_PATHS.some((p) => under(pathname, p))) return null
+  if (pathname === '/' || CUSTOMER_PATHS.some((p) => under(pathname, p))) return 'klant'
   return null
 }
 

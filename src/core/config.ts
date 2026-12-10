@@ -46,3 +46,14 @@ export function isCustomSize(config: Configuration, model: Model): boolean {
   const { w, d, h } = config.dimensions.coop
   return w !== model.coop.w.standard || d !== model.coop.d.standard || h !== model.coop.h.standard
 }
+
+/** Buitenmaat van het hele ontwerp in mm: nachthok en ren naast elkaar, zoals in de 2D-schets. */
+export function footprint(config: Configuration): { w: number; d: number } {
+  const { coop, run } = config.dimensions
+  return { w: coop.w + run.w, d: Math.max(coop.d, run.d) }
+}
+
+/** Past een buitenmaat in een ruimte? Gedraaid mag ook. */
+export function fitsIn(size: { w: number; d: number }, space: { w: number; d: number }): boolean {
+  return (size.w <= space.w && size.d <= space.d) || (size.w <= space.d && size.d <= space.w)
+}

@@ -1,5 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { designForProfile, emptyProfile } from '../ai'
+import { useStudioStore, type InquiryStatus } from '../app/studioStore'
 import { usePageTitle } from '../app/usePageTitle'
+import { DEFAULT_WELFARE_SET, findModel, formatDate } from '../core'
 import { InOpbouw } from '../ui/InOpbouw'
 
 const STAPPEN = [
@@ -20,8 +23,34 @@ const STAPPEN = [
   },
 ]
 
+/** Voorbeelden, gemaakt met dezelfde vaste regels als de assistent. Zo passen ze bij de actieve welzijnsregels. */
+const VOORBEELDEN = [
+  { titel: 'Starterhok voor 3 kippen', kippen: 3 },
+  { titel: 'Familiehok voor 6 kippen', kippen: 6 },
+].map((v) => {
+  const profile = emptyProfile()
+  profile.animals.count_now = v.kippen
+  return { ...v, config: designForProfile(profile, v.kippen, DEFAULT_WELFARE_SET, '2026-12-10T12:00:00Z').config }
+})
+
+const STATUS_LABEL: Record<InquiryStatus, string> = {
+  ontvangen: 'Ontvangen',
+  in_behandeling: 'In behandeling',
+  offerte_klaar: 'Offerte klaar',
+  geaccepteerd: 'Geaccepteerd',
+  verlopen: 'Verlopen',
+}
+
 export function StartPage() {
   usePageTitle('Start')
+  const navigate = useNavigate()
+  const setDesign = useStudioStore((s) => s.setDesign)
+  const inquiries = useStudioStore((s) => s.inquiries)
+
+  function kiesVoorbeeld(config: (typeof VOORBEELDEN)[number]['config']) {
+    setDesign({ ...structuredClone(config), meta: { source: 'configurator', created_at: new Date().toISOString() } }, 'voorbeeld')
+    navigate('/samenstellen')
+  }
 
   return (
     <div className="space-y-10">
@@ -35,6 +64,54 @@ export function StartPage() {
           controleert elke prijs en offerte voordat die naar je toe gaat.
         </p>
       </section>
+
+      <section aria-labelledby="beginnen-titel" className="space-y-4">
+        <h2 id="beginnen-titel" className="text-xl font-bold">
+          Hoe wil je beginnen?
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Link to="/advies" className="card block text-ink no-underline hover:border-accent">
+            <span className="block text-lg font-bold">Help me kiezen</span>
+            <span className="mt-1 block text-muted">Beantwoord een paar vragen. De assistent doet een voorstel.</span>
+          </Link>
+          <Link to="/samenstellen" className="card block text-ink no-underline hover:border-accent">
+            <span className="block text-lg font-bold">Zelf samenstellen</span>
+            <span className="mt-1 block text-muted">Kies stap voor stap. De prijs rekent direct mee.</span>
+          </Link>
+          <div className="card space-y-2">
+            <p className="text-lg font-bold">Begin met een voorbeeld</p>
+            {VOORBEELDEN.map((v) => (
+              <button key={v.titel} type="button" className="btn w-full justify-start" onClick={() => kiesVoorbeeld(v.config)}>
+                {v.titel}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {inquiries.length > 0 ? (
+        <section aria-labelledby="aanvragen-titel" className="space-y-3">
+          <h2 id="aanvragen-titel" className="text-xl font-bold">
+            Je aanvragen in deze browser
+          </h2>
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+            {inquiries.map((i) => (
+              <li key={i.ref} className="flex flex-wrap items-center justify-between gap-2 p-4">
+                <span>
+                  <Link to={`/offerte/${i.ref}`} className="font-semibold">
+                    {i.ref}
+                  </Link>
+                  <span className="text-muted">
+                    {' · '}
+                    {findModel(i.config.model_id)?.name ?? i.config.model_id}, {formatDate(i.created_at)}
+                  </span>
+                </span>
+                <span className="rounded-full border border-line px-2 py-0.5 text-sm">{STATUS_LABEL[i.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="stappen-titel" className="space-y-4">
         <h2 id="stappen-titel" className="text-xl font-bold">
@@ -61,8 +138,8 @@ export function StartPage() {
 
       <InOpbouw>
         <p>
-          Deze demo wordt in rondes gebouwd. De fundering staat. Het advies, het samenstellen met prijs en de offerte
-          komen in de volgende rondes.
+          Het deel voor de klant werkt: advies, samenstellen met prijs en een aanvraag. Het controleren en goedkeuren
+          door een medewerker komt in de volgende ronde. Tot die tijd blijft elke aanvraag op "Ontvangen" staan.
         </p>
         <p>
           Wil je weten wat dit project is en wat nog uitgezocht moet worden? Lees dan <Link to="/over">Over dit project</Link>.

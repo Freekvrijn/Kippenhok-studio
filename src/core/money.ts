@@ -41,3 +41,11 @@ export function formatQty(qtyMilli: number, unit: Unit): string {
 export function formatMeters(mm: number): string {
   return `${formatNumber(mm / 1000)} m`
 }
+
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
+
+/** "2026-12-10" of een volledige ISO-tijd wordt "10 december 2026". Zonder Intl, zodat het overal gelijk is. */
+export function formatDate(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
+  return `${day} ${MONTHS[(month ?? 1) - 1]} ${year}`
+}

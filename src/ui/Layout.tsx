@@ -12,7 +12,11 @@ interface NavItem {
 }
 
 const ROLE_NAV: Record<RoleId, NavItem[]> = {
-  klant: [{ to: '/', label: 'Start' }],
+  klant: [
+    { to: '/', label: 'Start' },
+    { to: '/advies', label: 'Advies' },
+    { to: '/samenstellen', label: 'Samenstellen' },
+  ],
   medewerker: [{ to: '/medewerker', label: 'Aanvragen' }],
   beheerder: [{ to: '/beheer', label: 'Catalogus en prijzen' }],
 }

@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 10 december 2026, na ronde 2.
+Laatst bijgewerkt: 10 december 2026, na ronde 3.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -14,8 +14,8 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | --- | --- | --- |
 | 1 | Fundering en uitrol | Af |
 | 2 | Kern: configuratieschema, regelmotor, prijsmotor, 18 golden cases | Af |
-| 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Volgende stap |
-| 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Nog niet begonnen |
+| 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Af |
+| 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Volgende stap |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
 | 7 | 3D met React Three Fiber, alleen als er tijd over is | Nog niet begonnen |
@@ -53,20 +53,35 @@ Alles staat in `src/core`, puur TypeScript zonder React. Begin bij `src/core/ind
 - 74 toetsen: golden cases, unit, regels en eigenschappen met 300 willekeurige ontwerpen.
 - De twee bronnen voor dierenwelzijn zijn nagelezen. De getallen kloppen met de bron. Welke bron we volgen is nog niet besloten.
 
-## Volgende stap: ronde 3 (klant)
+## Wat af is (ronde 3)
 
-Bouw het klantdeel op de kern. Mobiel eerst.
+Het deel voor de klant werkt, mobiel eerst. 113 toetsen, waarvan 39 nieuw.
 
-- **Opslag.** Een Zustand-store met persist (sleutel begint met `hokstudio:`) voor het huidige ontwerp, de aanvragen, de offertes en het auditlog. `resetDemo()` in `src/app/demoStore.ts` wist al alles met dat voorvoegsel. Zet in ronde 4 twee aanvragen klaar: één volledige en één zonder aantal kippen.
-- **Wizard** (`/samenstellen`): model en aantal kippen, afmetingen, dak, gaas en kleur, inrichting en extra's, bezorging en montage, overzicht. Voeg de nieuwe paden toe aan `roleForPath` in `src/app/roles.ts`.
-- **2D-schets** als SVG: plattegrond van nachthok en ren op schaal, met maten.
-- **Live prijs** met uitklapbare opbouw, label "indicatieprijs", "testprijzen" en de datum van de prijslijst. Bij `ok: false`: geen bedrag, wel de melding wat ontbreekt.
-- **Regelmeldingen** in drie niveaus met de knop voor het herstelvoorstel en de bron erbij.
-- **AI-laag** in `src/ai`: interface `LLMProvider`, de tools uit bijlage D van de PRD boven op `src/core`, een `DemoProvider` met vaste intenties (voorbeeldgesprekken F1 tot en met F5 en de systeemprompt uit bijlage H) en een controle die elke AI-tekst tegenhoudt als er een bedrag of maat in staat die niet letterlijk uit een tool komt. Label elke AI-tekst als "AI-demo".
-- **Advies-chat** (`/advies`) met knoppen voor snelle antwoorden en een kaart met het voorstel en "Open in de configurator".
-- **Aanvraag** (`/aanvraag`): formulier dat vooraf is ingevuld met verzonnen gegevens, met de melding dat je geen echte gegevens invult. Daarna een bevestiging met referentienummer en status.
-- **Offertepagina** voor de klant met print-CSS. Zolang een medewerker niet heeft goedgekeurd staat er "indicatieprijs" en is er geen offerte.
-- Toetsen: de prijs in chat, configurator en offerte is op de cent gelijk (acceptatiecriterium B1). De controle op getallen houdt een verzonnen bedrag tegen (B2).
+- **Opslag** in `src/app/studioStore.ts`: Zustand met persist onder `hokstudio:studio`. Huidig ontwerp, aanvragen, offertes, auditlog en chat. `resetDemo()` zet nu ook deze opslag terug. Het voorvoegsel staat in `src/app/storage.ts`.
+- **AI-laag** in `src/ai`, begin bij `index.ts`:
+  - `types.ts`: `LLMProvider`, `ChatSession`, `CustomerProfile` (G1, zonder persoonsgegevens) en `ProposalCard`.
+  - `tools.ts`: de tools uit bijlage D boven op `src/core`, plus `TOOL_DEFINITIONS` voor Gemini. De tools werken op het ontwerp van de sessie. `create_inquiry` zit niet in de chat: een aanvraag loopt via het formulier, zodat naam en e-mail nooit door de AI-laag gaan.
+  - `demoProvider.ts`: vaste intenties op basis van F1 tot en met F5 en bijlage H. Stelt maximaal twee vragen per bericht, kan herstelvoorstellen toepassen (`apply_fix`) en verwijst door bij gezondheid, recht, klachten of twee keer niet begrijpen.
+  - `guard.ts`: `checkNumbers`. Een bedrag mag alleen als het in de uitvoer van een tool staat (dus nooit uit het bericht van de klant). Een maat of aantal mag uit een tool of uit het bericht van de klant komen. Anders ziet de klant `BLOCKED_TEXT`.
+  - `privacy.ts`: schermt e-mail, telefoon en postcode af voordat een bericht naar de AI gaat. De chat bewaart alleen de afgeschermde tekst.
+  - `chat.ts`: `runChatTurn` doet afschermen, antwoorden, controleren en de terugval als de AI niet bereikbaar is (B10). Gemini in ronde 6 hoort ook door deze functie te gaan.
+  - `systemPrompt.ts`: bijlage H, aangepast aan de naam Hok-Studio. Nog niet in gebruik, komt in ronde 6.
+- **Pagina's** in `src/customer`: Start (`/`) met "Help me kiezen", "Zelf samenstellen" en twee voorbeelden, Advies (`/advies`), Samenstellen (`/samenstellen?stap=1` tot en met `6`), Aanvraag (`/aanvraag`) en de pagina met aanvraag of offerte (`/offerte/:ref`).
+- **Gedeelde onderdelen** in `src/ui`: `Schets2D` (plattegrond op schaal met maten en een tekstbeschrijving), `PrijsPaneel` en `PrijsOpbouw`, `Meldingen` (drie niveaus met woord, teken en bron, plus "niet gecontroleerd") en `OntwerpSamenvatting`. Vaste schrijfwijzen staan in `labels.ts`.
+- **Toetsen**: B1 (prijs in chat, configurator en offerte letterlijk gelijk, ook als je het voorstel uit de chat opent), B2 (verzonnen bedrag wordt tegengehouden, ook "50 euro" uit het bericht van de klant), F1 tot en met F5, afschermen, B10, de wizard, het formulier met toestemming en "offerteprijs" pas na een verzonden offerte (FR-404).
+- **Wat de klant ziet**: zolang er geen verzonden offerte is, staat er "Indicatieprijs" en "Er is nog geen offerte". Elke aanvraag blijft nu op "Ontvangen" staan. De status verandert pas als het deel voor de medewerker er is.
+- **Kleine aanpassing in de kern**: `footprint`, `fitsIn` en `formatDate`. Het herstellabel zegt nu "1 kip" in plaats van "1 kippen".
+- **Gecontroleerd** op 390 px en 1280 px breed met headless Chrome. Op een echte telefoon nog niet.
+- Nieuwe aannames A13 tot en met A16 staan in `OPEN_QUESTIONS.md`.
+
+## Volgende stap: ronde 4 (medewerker en beheer)
+
+- **Klaarzetten**: twee aanvragen met `source: 'seed'`, één volledige en één zonder aantal kippen (voor leerdoel 2). Zet ze klaar als de lijst leeg is, en ook na "Demo resetten".
+- **Inbox** (`/medewerker`): lijst met status, en per aanvraag een controleweergave met de klantvraag, de gekozen onderdelen, de prijsopbouw en de meldingen bij elkaar.
+- **Goedkeuren of tegenhouden**: een `Quote` maken met status `concept`, dan `goedgekeurd` of `tegengehouden`, en pas daarna `verzonden` (B3). Bij een blokkade alleen met een schriftelijke reden (B5). Een prijs of korting aanpassen alleen met reden (B4), via `options.manual_prices` en `options.adjustments` van de prijsmotor. Zet bij verzenden de status van de aanvraag op `offerte_klaar`. De klantpagina toont dan vanzelf "Offerteprijs".
+- **Auditlog** zichtbaar maken. Er staan al regels in voor aanvragen, doorverwijzingen uit de chat en tegengehouden AI-antwoorden.
+- **Beheer** (`/beheer`): catalogus, prijslijst met versie en datum, actieve welzijnsregelset kiezen (`welfareSet` in de opslag), en een dashboard dat eerlijk zegt dat er geen nulmeting is.
+- Optioneel: de tools voor de medewerkersassistent (`summarize_inquiry`, `draft_quote_text`) met de demo-AI, door dezelfde controle op getallen.
 
 ## Werkafspraken
 

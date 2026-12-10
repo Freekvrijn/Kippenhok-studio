@@ -1,0 +1,205 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import App from '../App'
+import { demoProvider, emptySession, runChatTurn } from '../ai'
+import { useDemoStore } from '../app/demoStore'
+import { resetStudio, useStudioStore } from '../app/studioStore'
+import { DEFAULT_WELFARE_SET, defaultConfiguration, formatEuro, priceConfiguration, type Configuration } from '../core'
+import { BASIS } from '../core/golden/prijs.golden'
+import { VERZONNEN_CONTACT } from './AanvraagPage'
+
+function openPagina(pad: string) {
+  window.location.hash = `#${pad}`
+  return render(<App />)
+}
+
+function totaal(config: Configuration): string {
+  const result = priceConfiguration(config)
+  if (!result.ok) throw new Error('Dit ontwerp hoort een prijs te hebben')
+  return formatEuro(result.breakdown.total_incl_cents)
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  resetStudio()
+  useDemoStore.setState({ role: 'klant' })
+  window.location.hash = '#/'
+})
+
+describe('B1: de prijs is in chat, configurator en offerte op de cent gelijk', () => {
+  it('voor een ontwerp met 6 kippen in het Starterhok', async () => {
+    const config = defaultConfiguration('DEMO-STARTER', 6)
+    const verwacht = totaal(config)
+
+    // Chat: de assistent noemt de prijs uit get_price.
+    const session = { ...emptySession(), config }
+    const chat = await runChatTurn(demoProvider, { message: 'Wat kost het?', history: [], session, welfareSet: DEFAULT_WELFARE_SET })
+    expect(chat.assistant.blocked).toBe(false)
+    expect(chat.assistant.text).toContain(verwacht)
+
+    // Configurator.
+    useStudioStore.getState().setDesign(config, 'configurator')
+    const { unmount } = openPagina('/samenstellen')
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(verwacht)
+    unmount()
+
+    // Offerte (aanvraagpagina met indicatieprijs).
+    const inquiry = useStudioStore.getState().submitInquiry({
+      contact: VERZONNEN_CONTACT,
+      consent: { processing: true, contact: true, share_chat: false },
+    })
+    openPagina(`/offerte/${inquiry.ref}`)
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(verwacht)
+  })
+
+  it('ook als je het voorstel uit de chat opent in de configurator', async () => {
+    const user = userEvent.setup()
+    openPagina('/advies')
+
+    expect(screen.getByText('Je praat met een AI-assistent. Een medewerker controleert je offerte.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '4 kippen' }))
+    expect(await screen.findByText(/Genoteerd: 4 kippen\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Maak meteen een voorstel' }))
+
+    const kaartPrijs = (await screen.findByTestId('kaart-prijs')).textContent
+    expect(kaartPrijs).toMatch(/€/)
+    expect(screen.getAllByText('AI-demo').length).toBeGreaterThan(1)
+
+    await user.click(screen.getByRole('button', { name: 'Open in de configurator' }))
+    expect(await screen.findByText('Dit ontwerp komt uit het advies van de AI-demo. Je kunt alles aanpassen.')).toBeInTheDocument()
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(kaartPrijs)
+  })
+})
+
+describe('configurator', () => {
+  it('meldt dat het aantal kippen ontbreekt en welke regels daardoor niet gecontroleerd zijn', () => {
+    openPagina('/samenstellen')
+    expect(screen.getByLabelText('Aantal kippen')).toHaveValue(null)
+    expect(screen.getByText(/Het aantal kippen ontbreekt\. Daardoor is niet gecontroleerd/)).toBeInTheDocument()
+    expect(screen.getByText('Niet gecontroleerd')).toBeInTheDocument()
+  })
+
+  it('rekent direct mee als je het aantal kippen invult', async () => {
+    const user = userEvent.setup()
+    openPagina('/samenstellen')
+    await user.type(screen.getByLabelText('Aantal kippen'), '2')
+    expect(useStudioStore.getState().design?.animal_profile.count).toBe(2)
+    expect(screen.queryByText('Niet gecontroleerd')).not.toBeInTheDocument()
+    expect(screen.getByText(/^Indicatieprijs: .+\. Meldingen: 1 tip\.$/)).toHaveClass('sr-only')
+  })
+
+  it('toont geen bedrag als een prijs ontbreekt, en noemt wat ontbreekt', () => {
+    useStudioStore.getState().setDesign({ ...BASIS, materials: { ...BASIS.materials, color: 'op_maat' } }, 'configurator')
+    openPagina('/samenstellen?stap=3')
+    expect(screen.queryByTestId('prijs-totaal')).not.toBeInTheDocument()
+    const prijs = screen.getByRole('region', { name: 'Indicatieprijs' })
+    expect(within(prijs).getByText('Nog geen prijs')).toBeInTheDocument()
+    expect(within(prijs).getByText(/Voor "Kleur op maat" \(DEMO-KLEUR-MAAT\) staat geen prijs/)).toBeInTheDocument()
+  })
+
+  it('past een herstelvoorstel uit de regelmotor toe met één klik', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign({ ...BASIS, animal_profile: { count: 6, size_class: 'standard' } }, 'configurator')
+    openPagina('/samenstellen?stap=4')
+    await user.click(screen.getByRole('button', { name: 'Kies 2 nestkasten' }))
+    expect(useStudioStore.getState().design?.parts.nest_boxes).toBe(2)
+    expect(screen.queryByRole('button', { name: 'Kies 2 nestkasten' })).not.toBeInTheDocument()
+  })
+
+  it('heeft zes stappen en de stap staat in het adres', async () => {
+    const user = userEvent.setup()
+    openPagina('/samenstellen')
+    expect(screen.getByRole('heading', { name: 'Stap 1 van 6: Model en kippen' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volgende: afmetingen' }))
+    expect(await screen.findByRole('heading', { name: 'Stap 2 van 6: Afmetingen' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/samenstellen?stap=2')
+  })
+})
+
+describe('aanvraag en offertepagina', () => {
+  it('vraagt om toestemming en toont daarna de bevestiging met referentienummer', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(BASIS, 'configurator')
+    openPagina('/aanvraag')
+
+    expect(screen.getByText('Dit is een demo. Vul geen echte gegevens in.')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveValue(VERZONNEN_CONTACT.email)
+
+    await user.click(screen.getByRole('button', { name: 'Aanvraag versturen (demo)' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Er zijn nog 2 punten om aan te passen')
+
+    await user.click(screen.getByLabelText('Je mag mijn aanvraag verwerken om een offerte te maken.'))
+    await user.click(screen.getByLabelText('Je mag contact met me opnemen over deze offerte.'))
+    await user.click(screen.getByRole('button', { name: 'Aanvraag versturen (demo)' }))
+
+    expect(await screen.findByText(/Je aanvraag is ontvangen\. Je referentienummer is HS-\d{4}-1001\./)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Aanvraag HS-\d{4}-1001$/)
+    expect(screen.getByRole('region', { name: 'Indicatieprijs' })).toBeInTheDocument()
+    expect(screen.getByText(/Er is nog geen offerte\./)).toBeInTheDocument()
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(totaal(BASIS))
+
+    const inquiry = useStudioStore.getState().inquiries[0]!
+    expect(inquiry.status).toBe('ontvangen')
+    expect(useStudioStore.getState().audit.at(-1)).toMatchObject({ actor: 'klant', action: 'aanvraag ingediend', ref: inquiry.ref })
+  })
+
+  it('laat een aanvraag zonder aantal kippen toe, met de melding erbij (B5)', async () => {
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', null), 'configurator')
+    openPagina('/aanvraag')
+    expect(screen.getByText('Het aantal kippen ontbreekt. Een medewerker vraagt dat bij je na.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Aanvraag versturen (demo)' })).toBeEnabled()
+  })
+
+  it('toont "offerteprijs" pas als een medewerker de offerte heeft verzonden (FR-404)', () => {
+    useStudioStore.getState().setDesign(BASIS, 'configurator')
+    const inquiry = useStudioStore.getState().submitInquiry({
+      contact: VERZONNEN_CONTACT,
+      consent: { processing: true, contact: true, share_chat: false },
+    })
+    const prijs = priceConfiguration(BASIS)
+    if (!prijs.ok) throw new Error('verwacht een prijs')
+
+    for (const status of ['concept', 'goedgekeurd'] as const) {
+      useStudioStore.setState({
+        quotes: [{ ref: 'OF-1', inquiry_ref: inquiry.ref, status, created_at: inquiry.created_at, price: prijs.breakdown, approved_by: null, approved_at: null, valid_until: null }],
+      })
+      const { unmount } = openPagina(`/offerte/${inquiry.ref}`)
+      expect(screen.getByRole('region', { name: 'Indicatieprijs' })).toBeInTheDocument()
+      unmount()
+    }
+
+    useStudioStore.setState({
+      quotes: [
+        {
+          ref: 'OF-2026-0001',
+          inquiry_ref: inquiry.ref,
+          status: 'verzonden',
+          created_at: inquiry.created_at,
+          price: prijs.breakdown,
+          approved_by: 'Medewerker (demo)',
+          approved_at: '2026-12-11T09:00:00Z',
+          valid_until: '2027-01-10',
+        },
+      ],
+    })
+    openPagina(`/offerte/${inquiry.ref}`)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Offerte OF-2026-0001')
+    expect(screen.getByRole('region', { name: 'Offerteprijs' })).toBeInTheDocument()
+    expect(screen.getByText(/Geldig tot 10 januari 2027/)).toBeInTheDocument()
+  })
+
+  it('zegt eerlijk dat een onbekende aanvraag niet bestaat', () => {
+    openPagina('/offerte/HS-2026-9999')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Aanvraag niet gevonden')
+  })
+
+  it('zet de demo na resetten helemaal terug', async () => {
+    useStudioStore.getState().setDesign(BASIS, 'configurator')
+    useStudioStore.getState().submitInquiry({ contact: VERZONNEN_CONTACT, consent: { processing: true, contact: true, share_chat: false } })
+    const { resetDemo } = await import('../app/demoStore')
+    resetDemo()
+    await waitFor(() => expect(useStudioStore.getState().inquiries).toEqual([]))
+    expect(useStudioStore.getState().design).toBeNull()
+  })
+})

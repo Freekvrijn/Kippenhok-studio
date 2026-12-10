@@ -46,12 +46,12 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 | Map | Inhoud |
 | --- | --- |
 | `src/core` | Configuratieschema, regelmotor en prijsmotor. Puur TypeScript, met 18 golden cases. |
-| `src/customer` | Schermen voor de klant |
+| `src/customer` | Schermen voor de klant: start, advies-chat, configurator, aanvraag en offertepagina |
 | `src/backoffice` | Schermen voor medewerker en beheerder |
-| `src/ai` | AI-laag met tools en controle op getallen. Komt in ronde 3. |
+| `src/ai` | AI-laag: interface `LLMProvider`, de tools uit bijlage D, de demo-AI en de controle op getallen |
 | `src/ui` | Gedeelde onderdelen en design tokens |
 | `src/three` | 3D-weergave. Alleen als er tijd over is. |
-| `src/app` | Rollen en opslag van de demo |
+| `src/app` | Rollen en opslag van de demo (Zustand, alles met het voorvoegsel `hokstudio:`) |
 | `docs` | PRD, besluiten (ADR) en status |
 
 ## Docs

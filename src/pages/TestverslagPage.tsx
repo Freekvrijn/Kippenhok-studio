@@ -14,7 +14,7 @@ export function TestverslagPage() {
         </p>
       </header>
       <InOpbouw>
-        <p>Er zijn nog geen testresultaten. De prijsregels en de toetsen komen in de volgende ronde.</p>
+        <p>De prijsregels en de geautomatiseerde toetsen staan in de code. Het verslag met de handberekening naast de uitkomst komt in ronde 5. Er zijn nog geen testresultaten met mensen.</p>
       </InOpbouw>
     </div>
   )

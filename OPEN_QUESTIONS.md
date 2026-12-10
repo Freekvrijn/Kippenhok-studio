@@ -18,6 +18,10 @@ Alles met `ASSUMPTION` is een keuze die we zelf hebben gemaakt omdat de echte in
 | A10 | `ASSUMPTION` Standaardmaten: Starterhok 1,2 × 0,8 × 0,9 m, Familiehok 1,8 × 1,0 × 1,2 m. Wijkt het nachthok daarvan af, dan komt er een maatwerktoeslag van € 35,00 bij. Stappen van 10 cm. | Bijlage E geeft alleen de kleinste en grootste maat. Het bedrag komt uit het voorbeeld in PRD 9.7. | Echte standaardmaten en de echte regel voor maatwerk. |
 | A11 | `ASSUMPTION` De ren is 1 tot 4 m breed en 1 tot 6 m diep, in stappen van 50 cm. | Bijlage E noemt geen maten voor de ren. | Echte maten. |
 | A12 | `ASSUMPTION` Te weinig ruimte per kip is een blokkade. De klant mag wel aanvragen, maar een medewerker moet beslissen (R5 en acceptatiecriterium B5). Te weinig nestkasten of zitstok is een waarschuwing. | De PRD noemt beide niveaus. | Besluit per regel hoe zwaar die weegt. |
+| A13 | `ASSUMPTION` Weet de klant in de chat de bezorging nog niet, dan rekent het voorstel met bezorging in regio A. De klant ziet dat en kan het aanpassen. | Zonder regio geeft de prijsmotor geen totaal. | Echte bezorggebieden op basis van de postcode. |
+| A14 | `ASSUMPTION` Nachthok en ren staan in de schets en in de buitenmaat naast elkaar. Of het geheel in de tuin past, rekent de chat met die buitenmaat (ook gedraaid). | Er is geen tuinplanner (PRD FR-211). | De echte opstellingen per model. |
+| A15 | `ASSUMPTION` De kennisbank van de chat bestaat alleen uit de regelsets met hun nagelezen bron. | Er is nog geen kennisbank met teksten van het bedrijf. | Teksten over welzijn, bouw en onderhoud met bron en datum. |
+| A16 | `ASSUMPTION` De chat schermt e-mail, telefoon en postcode af voordat een bericht naar de AI gaat. Namen herkent hij niet. Daarom vraagt de chat er ook niet om. | Eenvoudige eerste versie van R3. | Een betere herkenning, of namen alleen via het formulier. |
 
 ## Nog uitzoeken (uit de intake en de praatplaat)
 
