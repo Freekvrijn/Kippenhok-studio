@@ -129,6 +129,8 @@ Jorn had een los prototype, "Kippenhuis Hok-Studio" (één HTML-bestand met thre
 
 **Bekeken** in headless Chrome met SwiftShader op 1280 en 390 px breed, met muisbewegingen via het DevTools-protocol: in stap 1, 2 en 4 is niets te pakken; in stap 3 alleen het nachthok. Het nachthok slepen naar achter de ren gaf `achter`, verschuiving 0,7 m, en daarna naar het midden `binnen`. Knoppen Rechts en Voor, ongedaan maken, de schuif en de plattegrond bij zeven opstellingen (ook een Familiehok dat langer is dan de ren). In stap 5 een nestkast slepen: de plek werd bewaard en de balk toonde geen maten. Geen fouten of waarschuwingen in de console. Op een echte telefoon en met een echte muis nog niet.
 
+**Live** (11 december): commit `f24587d`, Actions-run 48781931845 groen. Gecontroleerd met `curl`: de pagina, `index-CfcBlbT4.js`, `index-C0efwsL2.css` en het 3D-bestand geven 200, en de nieuwe teksten ("Verschuiven langs de ren", "Plek nachthok") staan in de live bundel. De live site is daarna niet in een browser doorgeklikt. Dat is gedaan op de lokale build.
+
 ## Volgende stap: ronde 4 (medewerker en beheer)
 
 - **Plek van het nachthok**: de aanvraag bewaart `placement`. `OntwerpSamenvatting` en `Schets2D` tonen die al, dus gebruik die in de controleweergave.
