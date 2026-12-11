@@ -10,6 +10,7 @@ import {
   type PriceResult,
   type ValidationResult,
 } from '../core'
+import type { Opstelling } from '../three/opstelling'
 import { STORAGE_PREFIX } from './storage'
 
 export type InquiryStatus = 'ontvangen' | 'in_behandeling' | 'offerte_klaar' | 'geaccepteerd' | 'verlopen'
@@ -67,6 +68,8 @@ export type DesignSource = 'chat' | 'configurator' | 'voorbeeld'
 export interface StudioData {
   design: Configuration | null
   designSource: DesignSource | null
+  /** Waar onderdelen in de 3D-studio staan. Alleen voor de weergave: telt niet mee voor prijs of regels. */
+  layout: Opstelling
   welfareSet: string
   inquiries: Inquiry[]
   quotes: Quote[]
@@ -76,9 +79,28 @@ export interface StudioData {
   lastRef: number
 }
 
+/** Eén stap terug of vooruit: ontwerp en opstelling samen. */
+export interface Momentopname {
+  design: Configuration | null
+  designSource: DesignSource | null
+  layout: Opstelling
+}
+
+/** Geschiedenis voor ongedaan maken en opnieuw doen (Jorn). Wordt niet bewaard in localStorage. */
+export interface Geschiedenis {
+  past: Momentopname[]
+  future: Momentopname[]
+}
+
+const MAX_GESCHIEDENIS = 50
+
 interface StudioActions {
-  setDesign: (config: Configuration, source: DesignSource) => void
+  history: Geschiedenis
+  /** Zonder `layout` blijft de opstelling zoals hij is. */
+  setDesign: (config: Configuration, source: DesignSource, layout?: Opstelling) => void
   clearDesign: () => void
+  undo: () => void
+  redo: () => void
   submitInquiry: (input: {
     contact: ContactDetails
     consent: Inquiry['consent']
@@ -93,6 +115,7 @@ export function initialStudio(): StudioData {
   return {
     design: null,
     designSource: null,
+    layout: {},
     welfareSet: DEFAULT_WELFARE_SET,
     inquiries: [],
     quotes: [],
@@ -106,9 +129,34 @@ export const useStudioStore = create<StudioData & StudioActions>()(
   persist(
     (set, get) => ({
       ...initialStudio(),
+      history: { past: [], future: [] },
 
-      setDesign: (config, source) => set({ design: config, designSource: source }),
-      clearDesign: () => set({ design: null, designSource: null }),
+      setDesign: (config, source, layout) =>
+        set((s) => ({
+          design: config,
+          designSource: source,
+          layout: layout ?? s.layout,
+          history: { past: [...s.history.past, momentopname(s)].slice(-MAX_GESCHIEDENIS), future: [] },
+        })),
+      clearDesign: () =>
+        set((s) => ({
+          design: null,
+          designSource: null,
+          layout: {},
+          history: { past: [...s.history.past, momentopname(s)].slice(-MAX_GESCHIEDENIS), future: [] },
+        })),
+      undo: () =>
+        set((s) => {
+          const vorige = s.history.past.at(-1)
+          if (!vorige) return {}
+          return { ...vorige, history: { past: s.history.past.slice(0, -1), future: [momentopname(s), ...s.history.future] } }
+        }),
+      redo: () =>
+        set((s) => {
+          const volgende = s.history.future[0]
+          if (!volgende) return {}
+          return { ...volgende, history: { past: [...s.history.past, momentopname(s)], future: s.history.future.slice(1) } }
+        }),
 
       submitInquiry: ({ contact, consent, now = new Date().toISOString() }) => {
         const { design, designSource, welfareSet, lastRef, chat } = get()
@@ -156,6 +204,7 @@ export const useStudioStore = create<StudioData & StudioActions>()(
       partialize: (s): StudioData => ({
         design: s.design,
         designSource: s.designSource,
+        layout: s.layout,
         welfareSet: s.welfareSet,
         inquiries: s.inquiries,
         quotes: s.quotes,
@@ -167,8 +216,12 @@ export const useStudioStore = create<StudioData & StudioActions>()(
   ),
 )
 
+function momentopname(s: StudioData): Momentopname {
+  return { design: s.design, designSource: s.designSource, layout: s.layout }
+}
+
 export function resetStudio(): void {
-  useStudioStore.setState(initialStudio())
+  useStudioStore.setState({ ...initialStudio(), history: { past: [], future: [] } })
 }
 
 /** De offerte die de klant mag zien: alleen een verzonden offerte. Een concept of goedgekeurde offerte nog niet. */

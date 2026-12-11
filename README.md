@@ -50,7 +50,7 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 | `src/backoffice` | Schermen voor medewerker en beheerder |
 | `src/ai` | AI-laag: interface `LLMProvider`, de tools uit bijlage D, de demo-AI en de controle op getallen |
 | `src/ui` | Gedeelde onderdelen en design tokens |
-| `src/three` | 3D-weergave. Alleen als er tijd over is. |
+| `src/three` | 3D-studio met three.js, gebaseerd op het prototype van Jorn. Rekenwerk in `opstelling.ts`, modellen in `bouw.ts`, de motor in `HokStudio.ts` |
 | `src/app` | Rollen en opslag van de demo (Zustand, alles met het voorvoegsel `hokstudio:`) |
 | `docs` | PRD, besluiten (ADR) en status |
 

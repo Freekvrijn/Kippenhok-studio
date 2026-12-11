@@ -131,8 +131,13 @@ export function ConfiguratorPage() {
   const stored = useStudioStore((s) => s.design)
   const source = useStudioStore((s) => s.designSource)
   const welfareSet = useStudioStore((s) => s.welfareSet)
+  const layout = useStudioStore((s) => s.layout)
   const setDesign = useStudioStore((s) => s.setDesign)
   const clearDesign = useStudioStore((s) => s.clearDesign)
+  const undo = useStudioStore((s) => s.undo)
+  const redo = useStudioStore((s) => s.redo)
+  const kanOngedaan = useStudioStore((s) => s.history.past.length > 0)
+  const kanOpnieuw = useStudioStore((s) => s.history.future.length > 0)
   const [params, setParams] = useSearchParams()
   const titelRef = useRef<HTMLHeadingElement>(null)
   const eersteKeer = useRef(true)
@@ -237,9 +242,22 @@ export function ConfiguratorPage() {
       </p>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-        {/* De weergave blijft in beeld terwijl je kiest: bovenaan op mobiel, links op een groter scherm. */}
-        <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 py-2 lg:top-4 lg:mx-0 lg:self-start lg:p-0">
-          <Weergave config={design} binnen={stap === 4} />
+        {/* De weergave blijft in beeld terwijl je kiest: bovenaan op mobiel, links op een groter scherm.
+            Wat je in de 3D-studio doet, gaat naar hetzelfde ontwerp als de stappen. */}
+        <div className="sticky top-0 z-10 -mx-4 bg-paper px-4 py-2 has-[[data-groot]]:z-50 lg:top-4 lg:mx-0 lg:self-start lg:p-0">
+          <Weergave
+            config={design}
+            binnen={stap === 4}
+            studio={{
+              opstelling: layout,
+              wijzig: (config, opstelling) => setDesign(config, source ?? 'configurator', opstelling),
+              ongedaanMaken: undo,
+              opnieuwDoen: redo,
+              kanOngedaan,
+              kanOpnieuw,
+              prijs: prijsKort,
+            }}
+          />
           <p className="mt-3 hidden items-baseline justify-between rounded-card border border-line bg-surface px-4 py-3 lg:flex">
             <span className="text-sm text-muted">Indicatieprijs, inclusief btw</span>
             <span className="text-xl font-bold tabular-nums">{prijsKort}</span>

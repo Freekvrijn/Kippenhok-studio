@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 10 december 2026, na ronde 3.
+Laatst bijgewerkt: 11 december 2026, na ronde 3 en de 3D-studio van Jorn.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -18,7 +18,7 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Volgende stap |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
-| 7 | 3D met React Three Fiber, alleen als er tijd over is | Eerste versie af (op verzoek van Freek naar voren gehaald) |
+| 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
 ## Wat af is (ronde 1)
@@ -74,13 +74,20 @@ Het deel voor de klant werkt, mobiel eerst. 113 toetsen, waarvan 39 nieuw.
 - **Gecontroleerd** op 390 px en 1280 px breed met headless Chrome. Op een echte telefoon nog niet.
 - Nieuwe aannames A13 tot en met A16 staan in `OPEN_QUESTIONS.md`.
 
-## 3D en indeling (10 december 2026, op verzoek van Freek)
+## 3D-studio (11 december 2026, op verzoek van Freek)
 
-- `src/three/Hok3D.tsx`: nachthok met dak, deur, nestkasten en eventueel de deuropener, en een ren met palen en gaas. Kleur, dak en gaas volgen de keuzes. Draaien en zoomen met OrbitControls. Wordt pas geladen als iemand de configurator opent (apart bestand van ongeveer 250 kB gezipt).
-- Binnenkant: bij stap 4 (inrichting en extra's) kijkt de 3D-weergave vanzelf in het nachthok, zonder voorwand en dak. Je ziet nestkasten, zitstokken en het deurtje. Ook te kiezen met de knop Binnenkant.
-- `src/ui/Weergave.tsx`: knoppen 3D, Binnenkant en Plattegrond. Zonder WebGL alleen de plattegrond met een melding (B9, getoetst). Valt de 3D-weergave om, dan verschijnt ook de plattegrond.
-- De configurator heeft een nieuwe indeling: de weergave blijft in beeld terwijl je kiest (bovenaan op mobiel, links op een groter scherm, met de prijs eronder).
-- Het 3D-beeld zelf is niet bekeken: headless Chrome tekent geen frames. Het canvas laadt zonder fouten. Freek bekijkt het in zijn browser.
+Jorn had een los prototype, "Kippenhuis Hok-Studio" (één HTML-bestand met three.js). Freek vond die weergave beter. De eerste 3D-versie met React Three Fiber (`Hok3D.tsx`, 10 december) is vervangen door een studio die op Jorns code gebaseerd is en aan onze stappen vastzit.
+
+- **Wat er van Jorn in zit**: de modellen (pootjes, wanden van liggende planken, zadeldak, gaaspanelen met houten frame, nestkast met deksel, loopplank), de houttextuur, licht en schaduw, het raster van 25 cm, direct slepen op de grond, magnetisch aansluiten van nachthok en ren, de gizmo (Verplaatsen, Draaien, Maat), camerastanden, een onderdelenbibliotheek met klikken en slepen, dupliceren, verwijderen, ongedaan maken en opnieuw doen, en de sneltoetsen (Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Delete, Escape, G, R, S).
+- **Hoe het aan de stappen vastzit**: de studio tekent alleen wat in het ontwerp (`Configuration`) staat. Alles wat je in de studio doet, gaat terug naar hetzelfde ontwerp. Een nestkast toevoegen verhoogt het aantal in stap 4, het nachthok groter slepen met Maat kiest de dichtstbijzijnde toegestane maat uit stap 2, en de prijs en meldingen rekenen meteen mee. Andersom volgt de studio elke keuze in de stappen. Ongedaan maken werkt voor allebei.
+- **Bewust niet overgenomen**: losse onderdelen zonder prijsregel (houten wand, gaaspaneel, deur, dakpaneel, extra renmodule, losse loopplank), een vrije houtkleur per onderdeel, de knop Opslaan (alles wordt al vanzelf bewaard) en exporteren naar JSON. Reden: wat je ziet moet altijd kloppen met de prijs (leerdoel 1). De bibliotheek biedt daarom alleen nestkast, zitstok, slot en deuropener.
+- **Opstelling**: waar je iets neerzet en hoe je het draait staat los van het ontwerp, in `layout` in de opslag. Die telt niet mee voor prijs of regels en gaat niet mee met een aanvraag (A8). De inrichting blijft binnen de wanden van het nachthok en beweegt mee met het nachthok.
+- **Bestanden**: `src/three/opstelling.ts` (puur rekenwerk, zonder three.js, met toetsen), `src/three/bouw.ts` (de modellen), `src/three/HokStudio.ts` (scène, slepen, gizmo, camera), `src/three/Studio3D.tsx` (React en de knoppen in beeld), `src/ui/Weergave.tsx` (weergavekaart, bibliotheek en de balk van het gekozen onderdeel). Ongedaan maken staat in `src/app/studioStore.ts` (`history`, `undo`, `redo`, niet bewaard).
+- **Indeling**: de weergave blijft in beeld terwijl je kiest. Met Vergroten wordt de studio schermvullend, met de prijs bovenaan. Bij stap 4 kijkt de studio vanzelf naar binnen. Voeg je in 3D een nestkast of zitstok toe, dan gaat hij ook naar de binnenkant. Op mobiel staat de bibliotheek alleen in de grote weergave. Op een touchscreen tik je eerst een onderdeel aan en sleep je daarna, zodat je niet per ongeluk het hok verschuift als je wilt draaien.
+- **Zonder WebGL**: alleen de plattegrond met een melding (B9). De bibliotheek en ongedaan maken werken dan ook.
+- React Three Fiber en drei zijn verwijderd. Het 3D-bestand is ongeveer 160 kB gezipt en wordt pas geladen als iemand de 3D-weergave opent.
+- **Toetsen**: 130, waarvan 16 nieuw (opstelling, bibliotheek, verwijderen en dupliceren, schalen naar toegestane maten, de koppeling met stap 4 en de prijs, ongedaan maken).
+- **Bekeken** in headless Chrome met SwiftShader (dat tekent wel frames) op 1280 en 390 px breed: stap 1, de binnenkant bij stap 4, de grote weergave, een Familiehok met isolatiedak, zwaar gaas, slot en deuropener, slepen van een nestkast, Ctrl+Z en een nestkast toevoegen (prijs ging van € 608,29 naar € 650,64). Geen fouten in de console. Op een echte telefoon en met een echte muis nog niet.
 
 ## Volgende stap: ronde 4 (medewerker en beheer)
 

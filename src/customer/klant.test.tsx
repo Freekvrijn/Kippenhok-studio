@@ -213,3 +213,50 @@ describe('aanvraag en offertepagina', () => {
     expect(useStudioStore.getState().design).toBeNull()
   })
 })
+
+describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', () => {
+  it('een nestkast uit de bibliotheek telt mee in stap 4 en in de prijs, en ongedaan maken zet hem terug', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
+    openPagina('/samenstellen?stap=4')
+    const prijsVoor = screen.getByTestId('prijs-totaal').textContent
+    expect(screen.getByLabelText('Nestkasten')).toHaveValue(2)
+
+    await user.click(screen.getByRole('button', { name: /Nestkast toevoegen/ }))
+    expect(screen.getByLabelText('Nestkasten')).toHaveValue(3)
+    expect(screen.getByTestId('prijs-totaal').textContent).not.toBe(prijsVoor)
+
+    await user.click(screen.getByRole('button', { name: 'Ongedaan maken' }))
+    expect(screen.getByLabelText('Nestkasten')).toHaveValue(2)
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(prijsVoor)
+
+    await user.click(screen.getByRole('button', { name: 'Opnieuw doen' }))
+    expect(screen.getByLabelText('Nestkasten')).toHaveValue(3)
+  })
+
+  it('ongedaan maken werkt ook voor een keuze in de stappen', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
+    openPagina('/samenstellen?stap=3')
+    await user.click(screen.getByRole('radio', { name: /Dak met isolatie/ }))
+    expect(useStudioStore.getState().design?.materials.roof).toBe('insulated')
+    await user.keyboard('{Control>}z{/Control}')
+    expect(useStudioStore.getState().design?.materials.roof).toBe('standard')
+  })
+
+  it('een extra kan maar één keer, en de bibliotheek biedt alleen onderdelen uit de prijslijst', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
+    openPagina('/samenstellen?stap=4')
+    await user.click(screen.getByRole('button', { name: /Automatische deuropener toevoegen/ }))
+    expect(useStudioStore.getState().design?.extras).toEqual(['DEMO-AUTO'])
+    expect(screen.getByRole('button', { name: /Automatische deuropener toevoegen/ })).toBeDisabled()
+    const groep = screen.getByText('Onderdelen').parentElement!
+    expect(within(groep).getAllByRole('button').map((b) => b.getAttribute('aria-label')?.split(' toevoegen')[0])).toEqual([
+      'Nestkast',
+      'Zitstok',
+      'Roofdierveilig slot',
+      'Automatische deuropener',
+    ])
+  })
+})
