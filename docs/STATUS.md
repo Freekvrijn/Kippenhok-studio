@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 11 december 2026, na de 3D-studio van Jorn. Volgende stap: stap voor stap bouwen (zie hieronder).
+Laatst bijgewerkt: 11 december 2026, na stap voor stap bouwen in de 3D-studio. Volgende stap: ronde 4 (medewerker en beheer).
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -18,7 +18,7 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Volgende stap |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
-| 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn (op verzoek van Freek naar voren gehaald) |
+| 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn, met stap voor stap bouwen (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
 ## Wat af is (ronde 1)
@@ -87,45 +87,51 @@ Jorn had een los prototype, "Kippenhuis Hok-Studio" (één HTML-bestand met thre
 - **Zonder WebGL**: alleen de plattegrond met een melding (B9). De bibliotheek en ongedaan maken werken dan ook.
 - React Three Fiber en drei zijn verwijderd. Het 3D-bestand is ongeveer 160 kB gezipt en wordt pas geladen als iemand de 3D-weergave opent.
 - **Toetsen**: 130, waarvan 16 nieuw (opstelling, bibliotheek, verwijderen en dupliceren, schalen naar toegestane maten, de koppeling met stap 4 en de prijs, ongedaan maken).
+- **Let op**: de gizmo, het vrij verplaatsen van nachthok en ren en de selectiebalk met maten zijn er sinds 11 december weer uit. Zie de sectie hieronder.
 - **Bekeken** in headless Chrome met SwiftShader (dat tekent wel frames) op 1280 en 390 px breed: stap 1, de binnenkant bij stap 4, de grote weergave, een Familiehok met isolatiedak, zwaar gaas, slot en deuropener, slepen van een nestkast, Ctrl+Z en een nestkast toevoegen (prijs ging van € 608,29 naar € 650,64). Geen fouten in de console. Op een echte telefoon en met een echte muis nog niet.
 
-## Volgende stap: stap voor stap bouwen in de 3D-studio (besloten 11 december 2026)
+## Wat af is: stap voor stap bouwen in de 3D-studio (11 december 2026)
 
-Dit gaat vóór ronde 4. Nog niet begonnen.
+**Wens van Freek.** Alles tegelijk kunnen slepen en aanpassen was onoverzichtelijk. Nu bouw je het hok in vaste volgorde: eerst de ren (die staat altijd in het midden), dan het nachthok en zijn plek, dan de binnenkant. In elke stap kun je in 3D alleen bij het onderdeel van die stap.
 
-**Wens van Freek.** Alles tegelijk kunnen slepen en aanpassen is onoverzichtelijk. Je bouwt het hok in vaste volgorde: eerst de ren (die staat altijd in het midden), dan kies je de maten van het nachthok en zet je het neer, dan ga je naar binnen. In elke stap kun je in 3D alleen bij het onderdeel van die stap.
-
-**Besluiten van Freek (11 december).**
-1. Het nachthok mag langs de buitenkant van de ren staan (vastklikken tegen links, rechts, achter of voor, met de kipdeur naar de ren) en ook binnen de ren. Geef ook knoppen per kant, voor mobiel en toetsenbord.
-2. De plek van het nachthok wordt deel van het ontwerp. Plattegrond, buitenmaat (past het in de tuin, in de chat) en de aanvraag voor de medewerker tonen dezelfde opstelling. De prijs verandert niet.
-
-**Voorstel stappen (7 in plaats van 6).**
+**Stappen (7 in plaats van 6).**
 
 | Stap | Formulier | 3D |
 | --- | --- | --- |
-| 1. Model en kippen | model, aantal kippen | voorbeeld van het model, niets te slepen |
-| 2. Ren | breedte, diepte, gaas | alleen de ren, in het midden, niets te slepen |
-| 3. Nachthok | breedte, diepte, hoogte, plek (knoppen per kant, binnen de ren) | ren en nachthok. Alleen het nachthok is te slepen, langs of in de ren |
+| 1. Model en kippen | model, aantal kippen | het hele ontwerp, alleen kijken |
+| 2. Ren | breedte, diepte, gaas | alleen de ren, rondom gaas, alleen kijken. Binnenkant staat uit |
+| 3. Nachthok | breedte, diepte, hoogte, plek | ren en nachthok. Alleen het nachthok is te slepen, langs of in de ren |
 | 4. Dak en kleur | dak, kleur | alleen kijken |
 | 5. Inrichting en extra's | aantallen, extra's | binnenkant. Alleen nestkasten en zitstokken zijn te slepen. Bibliotheek alleen hier |
-| 6. Bezorging en montage | zoals nu | alleen kijken |
-| 7. Overzicht | zoals nu | alleen kijken |
+| 6. Bezorging en montage | zoals eerst | alleen kijken |
+| 7. Overzicht | zoals eerst | alleen kijken |
 
-**Weg.** De vrije gizmo (Verplaatsen, Draaien, Maat), kiezen en slepen van onderdelen buiten de huidige stap, de selectiebalk met maten en de bibliotheek in andere stappen. **Blijft.** Camerastanden, Vergroten, ongedaan maken en opnieuw doen, de plattegrond en B9 (zonder WebGL).
+**Plek van het nachthok (besluiten 1 en 2 van Freek).**
+- `src/core/placement.ts`: `placement` in het ontwerp is `{ mode: 'langs' | 'binnen'; side: 'links' | 'rechts' | 'achter' | 'voor'; offset }` in mm. Lees de plek altijd via `coopPlacement(config)`: die rondt af op stappen van 10 cm, houdt de verschuiving binnen de grenzen en zet het nachthok naast de ren als het er niet meer in past. `planLayout(config)` geeft ren, nachthok en buitenmaat van bovenaf. Plattegrond, buitenmaat (`footprint`, dus ook de chat), 3D en de samenvatting gebruiken allemaal deze functie.
+- Zonder plek (oude ontwerpen, chat, golden cases) staat het nachthok links naast de ren, achterkanten gelijk. De prijsmotor en de regelmotor kijken niet naar de plek. De golden cases zijn gelijk gebleven.
+- De kipdeur wijst altijd naar de ren. Rechts is het nachthok gespiegeld (werkdeur blijft voor), achter en voor staat het een kwartslag gedraaid (werkdeur links). In de ren staat het tegen de gekozen kant, met de kipdeur naar binnen.
+- Naast de ren ligt de kortste van de twee helemaal langs de langste. In de ren mag alleen als het past, met 60 cm vrij voor de loopplank (A18). Dan is de ren 10 cm hoger dan de nok van het dak en krijgt hij rondom gaas.
+- Formulier in stap 3: "Naast de ren" of "In de ren" (uitgeschakeld met uitleg als het niet past), knoppen Links, Rechts, Achter en Voor, en een schuif "Verschuiven langs de ren". Eronder staat de plek in woorden, bijvoorbeeld "Achter de ren, 0,6 m van de linkerkant". Past het nachthok na een andere maat niet meer in de ren, dan staat dat erbij.
+- De aanvraag en de offertepagina tonen "Plek nachthok" en "Buitenmaat" in de samenvatting, en de plattegrond tekent dezelfde opstelling. De aanvraag bewaart `placement`, dus de medewerker in ronde 4 ziet hetzelfde.
 
-**Aanpak.**
-- `src/core/types.ts`: optioneel veld voor de plek in `Configuration`, bijvoorbeeld `placement: { mode: 'langs' | 'binnen'; side: 'links' | 'rechts' | 'achter' | 'voor'; offset: number }` in mm. Ontbreekt het (oude ontwerpen, chat, golden cases), dan geldt de huidige opstelling: links naast de ren, achterkanten gelijk. De prijsmotor negeert het veld. De golden cases blijven gelijk.
-- `src/core/config.ts`: `footprint()` rekent met de plek. Binnen de ren is de buitenmaat de ren zelf.
-- `src/ui/Schets2D.tsx`: tekent het nachthok op dezelfde plek, ook gedraaid.
-- `src/three/opstelling.ts`: de ren staat altijd op (0, 0). De stand van het nachthok komt uit `placement`. `renZijden` laat het gaas open waar het nachthok tegen de ren staat (alle vier de kanten). Staat het hok binnen de ren, dan blijft al het gaas staan. De opstelling in de opslag (`layout`) is dan alleen nog voor de inrichting.
-- `src/three/HokStudio.ts`: een eigenschap `bewerkbaar: 'niets' | 'nachthok' | 'inrichting'` per stap. Het slepen van het nachthok volgt de rand van de ren of blijft binnen de ren. De gizmo kan weg.
-- `src/ui/Weergave.tsx` en `src/customer/ConfiguratorPage.tsx`: 7 stappen, per stap wat in 3D te zien en te slepen is.
-- Toetsen bijwerken die stapnummers gebruiken (`klant.test.tsx`: `stap=3`, `stap=4`, "Stap 1 van 6"). Nieuwe toetsen voor de plek in `footprint` en de plattegrond, en voor wat per stap te slepen is.
-- `OPEN_QUESTIONS.md`: A8, A14 en A17 bijwerken.
+**3D-studio.**
+- `HokStudio.ts` heeft `bewerkbaar: 'niets' | 'nachthok' | 'inrichting'` en `alleenRen`. Klikken en slepen werkt alleen op wat in die stap bewerkbaar is. Gaas of een ander onderdeel ervoor telt niet mee.
+- Slepen van het nachthok kiest steeds de dichtstbijzijnde toegestane plek (`nearestPlacement`): het glijdt langs de rand van de ren, gaat om de hoek en kan de ren in. Pas bij loslaten gaat de plek naar het ontwerp, dus één keer ongedaan maken zet hem terug.
+- De ren staat altijd op (0, 0). `renZijden` laat het gaas open aan de kant waar het nachthok tegen de ren staat (alle vier de kanten). De opstelling in de opslag (`layout`) is nu alleen nog voor de inrichting. Een oude opstelling met `nachthok` of `ren` wordt genegeerd.
+- Weg: de gizmo (Verplaatsen, Draaien, Maat, sneltoetsen G, R en S), magnetisch aansluiten, schalen in 3D en de selectiebalk met maten. Gebleven: camerastanden (Zij kijkt nu vanaf de kant van het nachthok), Vergroten, ongedaan maken en opnieuw doen, de plattegrond en B9. In stap 5 is er nog een smalle balk voor een gekozen nestkast of zitstok (draaien, dupliceren, verwijderen), zonder maten.
+- Kijk je in stap 5 in een nachthok dat in de ren staat, dan is de ren verborgen. Anders zit het gaas in de weg.
+- Bij een stap waarin je iets anders ziet (stap 2, of de binnenkant) gaat de camera naar de beginstand van die stap.
+- `PCFSoftShadowMap` vervangen door `PCFShadowMap`. Deze versie van three.js deed dat al zelf, maar gaf een waarschuwing in de console.
 
-**Nog te kiezen tijdens het bouwen.** Of de plek langs de ren in stappen van 10 of 25 cm gaat. Wat de 3D-weergave in stap 1 laat zien.
+**Gekozen tijdens het bouwen.** De plek gaat in stappen van 10 cm, net als de maten van het nachthok. Dan zijn beide uiteinden altijd te kiezen (bij 25 cm niet). Stap 1 laat in 3D het hele ontwerp zien, zonder iets te slepen: dat is het voorbeeld van het model met de standaardmaten.
 
-## Daarna: ronde 4 (medewerker en beheer)
+**Toetsen**: 150 (was 130). Nieuw: de plek in de kern (buitenmaat per kant, verschuiving en afronden, in de ren alleen als het past, kipdeur naar de ren, slepen naar de dichtstbijzijnde plek, prijs en regels onveranderd), 3D (draaien en spiegelen, gaas per kant, hogere ren, wat per stap te slepen is) en de klantschermen (7 stappen, knoppen per kant met ongedaan maken, schuif, "In de ren" uitgeschakeld, aanvraag en offertepagina met dezelfde plek). Vervallen: de 3 toetsen voor magnetisch aansluiten en schalen.
+
+**Bekeken** in headless Chrome met SwiftShader op 1280 en 390 px breed, met muisbewegingen via het DevTools-protocol: in stap 1, 2 en 4 is niets te pakken; in stap 3 alleen het nachthok. Het nachthok slepen naar achter de ren gaf `achter`, verschuiving 0,7 m, en daarna naar het midden `binnen`. Knoppen Rechts en Voor, ongedaan maken, de schuif en de plattegrond bij zeven opstellingen (ook een Familiehok dat langer is dan de ren). In stap 5 een nestkast slepen: de plek werd bewaard en de balk toonde geen maten. Geen fouten of waarschuwingen in de console. Op een echte telefoon en met een echte muis nog niet.
+
+## Volgende stap: ronde 4 (medewerker en beheer)
+
+- **Plek van het nachthok**: de aanvraag bewaart `placement`. `OntwerpSamenvatting` en `Schets2D` tonen die al, dus gebruik die in de controleweergave.
 
 - **Klaarzetten**: twee aanvragen met `source: 'seed'`, één volledige en één zonder aantal kippen (voor leerdoel 2). Zet ze klaar als de lijst leeg is, en ook na "Demo resetten".
 - **Inbox** (`/medewerker`): lijst met status, en per aanvraag een controleweergave met de klantvraag, de gekozen onderdelen, de prijsopbouw en de meldingen bij elkaar.
@@ -151,6 +157,6 @@ Dit gaat vóór ronde 4. Nog niet begonnen.
 
 ## Open acties voor Freek
 
-- Bekijk de site na elke ronde op telefoon en laptop.
+- Bekijk de site na elke ronde op telefoon en laptop. Probeer nu vooral stap 3: het nachthok slepen langs de ren en erin, met een echte muis en met je vinger.
 - Doe de test op papier met een groepsgenoot. Die is nog niet gedaan.
 - Voor ronde 6: zorg voor een Cloudflare-account. De Gemini-sleutel zet je zelf in je eigen terminal als geheim, niet in een chat.

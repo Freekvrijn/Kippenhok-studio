@@ -131,7 +131,7 @@ export function AdviesPage() {
   function openInConfigurator(card: ProposalCard) {
     setDesign(structuredClone(card.config), 'chat')
     log({ actor: 'klant', action: 'voorstel uit de chat geopend', ref: null, detail: `${card.model_name}, ${countText(card.count)}` })
-    navigate('/samenstellen?stap=6')
+    navigate('/samenstellen?stap=7')
   }
 
   return (

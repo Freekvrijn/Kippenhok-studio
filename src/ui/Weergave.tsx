@@ -1,20 +1,21 @@
 import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { findModel, formatMeters, type Configuration, type Range } from '../core'
+import { type Configuration, type Placement } from '../core'
 import {
   bibliotheek,
   dupliceer,
-  isVerplaatst,
+  heeftEigenPlekken,
+  kanSlepen,
   kanToevoegen,
   maakOnderdelen,
   SLEEP_TYPE,
   verwijder,
   voegToe,
+  type Bewerkbaar,
   type Onderdeel,
   type Opstelling,
   type Stand,
   type Wijziging,
 } from '../three/opstelling'
-import { sizeText } from './labels'
 import { Schets2D, schetsBeschrijving } from './Schets2D'
 import { typtInVeld } from './toetsen'
 
@@ -60,26 +61,31 @@ export interface StudioKoppeling {
 const GRADEN_15 = Math.PI / 12
 
 function omschrijving(o: Onderdeel, config: Configuration): string {
-  const { coop, run } = config.dimensions
-  if (o.id === 'nachthok') return `${sizeText(coop.w, coop.d)}, hoogte ${formatMeters(coop.h)}`
-  if (o.id === 'ren') return sizeText(run.w, run.d)
   if (o.soort === 'nestkast') return `van ${config.parts.nest_boxes}, voor 3 kippen`
-  if (o.soort === 'zitstok') return `van ${config.parts.perches}, 100 cm`
-  return 'Extra, zit vast aan het nachthok'
+  return `van ${config.parts.perches}, 100 cm`
 }
 
-function waarden(range: Range): number[] {
-  const uit: number[] = []
-  for (let v = range.min; v <= range.max; v += range.step) uit.push(v)
-  return uit
+/** Wat de weergave in een stap laat zien en wat je er mag slepen. */
+export interface Stapweergave {
+  /** Stap Ren: alleen de ren, zonder nachthok. */
+  alleenRen?: boolean
+  bewerkbaar?: Bewerkbaar
+}
+
+const ONDERSCHRIFT: Record<Bewerkbaar, string> = {
+  niets: 'Hier kun je alleen kijken. Elke stap heeft zijn eigen onderdeel om te slepen.',
+  nachthok: 'Je kunt alleen het nachthok slepen: langs de ren of erin. De ren blijft in het midden. Of kies de plek met de knoppen bij de stap.',
+  inrichting: 'Binnenkant: de voorwand en het dak zijn weggelaten. Je kunt alleen nestkasten en zitstokken slepen.',
 }
 
 /**
  * Weergave van het ontwerp: de 3D-studio (gebaseerd op de Hok-Studio van Jorn), de binnenkant en de 2D-plattegrond.
- * `binnen`: bij de stap over de inrichting kijkt de 3D-weergave vanzelf in het nachthok.
+ * Je bouwt stap voor stap. Per stap is in 3D alleen het onderdeel van die stap te slepen (`bewerkbaar`).
+ * Bij de inrichting kijkt de 3D-weergave vanzelf in het nachthok.
  * Alles wat je in de studio doet, gaat via `studio.wijzig` naar hetzelfde ontwerp als de stappen.
  */
-export function Weergave({ config, binnen = false, studio }: { config: Configuration; binnen?: boolean; studio: StudioKoppeling }) {
+export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niets' }: { config: Configuration; studio: StudioKoppeling } & Stapweergave) {
+  const binnen = bewerkbaar === 'inrichting'
   const [webgl] = useState(hasWebGL)
   const [modus, setModus] = useState<Modus>(webgl ? (binnen ? 'binnen' : '3d') : '2d')
   const [gekozen, setGekozen] = useState<string | null>(null)
@@ -89,15 +95,16 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
   const { opstelling } = studio
 
   const onderdelen = useMemo(() => maakOnderdelen(config, opstelling), [config, opstelling])
-  // Verdwijnt het gekozen onderdeel (bijvoorbeeld minder nestkasten in stap 4), dan is er vanzelf niets meer gekozen.
-  const keuze = toon3D ? (onderdelen.find((o) => o.id === gekozen) ?? null) : null
-  const model = findModel(config.model_id)
+  // Alleen wat je in deze stap mag slepen, kan gekozen zijn. Verdwijnt het (minder nestkasten, een andere stap), dan is er niets meer gekozen.
+  const gekozenOnderdeel = toon3D ? (onderdelen.find((o) => o.id === gekozen && kanSlepen(o, bewerkbaar)) ?? null) : null
+  // De balk onder de weergave is er alleen voor de inrichting. Het nachthok plaats je met de knoppen bij de stap.
+  const keuze = gekozenOnderdeel?.inNachthok ? gekozenOnderdeel : null
 
   // Wisselt de stap, dan volgt de 3D-weergave mee. Heeft iemand zelf de plattegrond gekozen, dan blijft die staan.
   useEffect(() => {
     if (!webgl) return
     setModus((huidig) => (huidig === '2d' ? huidig : binnen ? 'binnen' : '3d'))
-  }, [binnen, webgl])
+  }, [binnen, alleenRen, webgl])
 
   // Grote weergave: de pagina scrolt niet mee.
   useEffect(() => {
@@ -133,10 +140,8 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
     studio.wijzig(config, { ...opstelling, [id]: stand })
   }
 
-  function zetMaat(change: (d: Configuration) => void) {
-    const next = structuredClone(config)
-    change(next)
-    studio.wijzig(next, opstelling)
+  function plaats(placement: Placement) {
+    studio.wijzig({ ...config, placement }, opstelling)
   }
 
   // Sneltoetsen van Jorn: Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Delete en Escape. Niet als je in een veld typt.
@@ -157,7 +162,7 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
         event.preventDefault()
         verwijderen()
       } else if (event.key === 'Escape') {
-        if (keuze) setGekozen(null)
+        if (gekozenOnderdeel) setGekozen(null)
         else if (groot) setGroot(false)
       }
     }
@@ -185,19 +190,6 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
 
   const klein = 'inline-flex min-h-9 items-center justify-center rounded-control border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:border-accent disabled:cursor-not-allowed disabled:text-muted disabled:hover:border-line'
 
-  const maatKeuze = (id: string, label: string, range: Range, value: number, set: (d: Configuration, v: number) => void) => (
-    <label className="flex items-center gap-1 text-sm">
-      <span className="text-muted">{label}</span>
-      <select id={id} value={value} onChange={(e) => zetMaat((d) => set(d, Number(e.target.value)))} className="min-h-9 rounded-control border border-line bg-surface px-1.5">
-        {waarden(range).map((v) => (
-          <option key={v} value={v}>
-            {formatMeters(v)}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-
   return (
     <figure
       data-groot={groot ? '' : undefined}
@@ -207,7 +199,7 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Weergave kiezen" className="inline-flex rounded-control border border-line bg-surface p-0.5">
           {knop('3d', '3D', !webgl)}
-          {knop('binnen', 'Binnenkant', !webgl)}
+          {knop('binnen', 'Binnenkant', !webgl || alleenRen)}
           {knop('2d', 'Plattegrond')}
         </div>
         {groot ? (
@@ -238,13 +230,15 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
               <Studio3D
                 config={config}
                 onderdelen={onderdelen}
-                binnen={modus === 'binnen'}
-                gekozen={keuze?.id ?? null}
+                binnen={modus === 'binnen' && !alleenRen}
+                alleenRen={alleenRen}
+                bewerkbaar={bewerkbaar}
+                gekozen={gekozenOnderdeel?.id ?? null}
                 vastklikken={vastklikken}
-                label={`${modus === 'binnen' ? 'Binnenkant van het nachthok in 3D, zonder voorwand en dak' : '3D-weergave van je hok'}. ${beschrijving}`}
+                label={`${modus === 'binnen' ? 'Binnenkant van het nachthok in 3D, zonder voorwand en dak' : alleenRen ? '3D-weergave van de ren' : '3D-weergave van je hok'}. ${beschrijving}`}
                 onKies={setGekozen}
                 onVerplaats={verplaats}
-                onSchaal={(nieuw) => studio.wijzig(nieuw, opstelling)}
+                onPlaats={plaats}
                 onToevoegen={toevoegen}
               />
             </Suspense>
@@ -259,46 +253,25 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
           <p className="mr-auto text-sm">
             <span className="font-semibold">{keuze.naam}</span> <span className="text-muted">{omschrijving(keuze, config)}</span>
           </p>
-          {keuze.id === 'nachthok' && model ? (
-            <>
-              {maatKeuze('studio-hok-b', 'B', model.coop.w, config.dimensions.coop.w, (d, v) => (d.dimensions.coop.w = v))}
-              {maatKeuze('studio-hok-d', 'D', model.coop.d, config.dimensions.coop.d, (d, v) => (d.dimensions.coop.d = v))}
-              {maatKeuze('studio-hok-h', 'H', model.coop.h, config.dimensions.coop.h, (d, v) => (d.dimensions.coop.h = v))}
-            </>
-          ) : null}
-          {keuze.id === 'ren' && model ? (
-            <>
-              {maatKeuze('studio-ren-b', 'B', model.run.w, config.dimensions.run.w, (d, v) => (d.dimensions.run.w = v))}
-              {maatKeuze('studio-ren-d', 'D', model.run.d, config.dimensions.run.d, (d, v) => (d.dimensions.run.d = v))}
-            </>
-          ) : null}
-          {keuze.verplaatsbaar ? (
-            <>
-              <button type="button" className={klein} aria-label="15 graden linksom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot + GRADEN_15 })}>
-                <span aria-hidden="true" className="text-lg leading-none">↺</span>
-              </button>
-              <button type="button" className={klein} aria-label="15 graden rechtsom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot - GRADEN_15 })}>
-                <span aria-hidden="true" className="text-lg leading-none">↻</span>
-              </button>
-            </>
-          ) : null}
+          <button type="button" className={klein} aria-label="15 graden linksom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot + GRADEN_15 })}>
+            <span aria-hidden="true" className="text-lg leading-none">↺</span>
+          </button>
+          <button type="button" className={klein} aria-label="15 graden rechtsom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot - GRADEN_15 })}>
+            <span aria-hidden="true" className="text-lg leading-none">↻</span>
+          </button>
           {keuze.dupliceerbaar ? (
             <button type="button" className={klein} title="Dupliceren (Ctrl+D)" onClick={dupliceren}>
               Dupliceren
             </button>
           ) : null}
-          {keuze.verwijderbaar ? (
-            <button type="button" className={klein} title="Verwijderen (Delete)" onClick={verwijderen}>
-              Verwijderen
-            </button>
-          ) : (
-            <span className="text-xs text-muted">Hoort bij elk model</span>
-          )}
+          <button type="button" className={klein} title="Verwijderen (Delete)" onClick={verwijderen}>
+            Verwijderen
+          </button>
           <button type="button" className={klein} aria-label="Niets meer kiezen" title="Escape" onClick={() => setGekozen(null)}>
             <span aria-hidden="true">✕</span>
           </button>
         </div>
-      ) : (
+      ) : binnen ? (
         <div className={`space-y-1 ${groot ? '' : 'hidden sm:block'}`}>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <span className="shrink-0 text-sm font-semibold">Onderdelen</span>
@@ -337,7 +310,7 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
                   <input type="checkbox" checked={vastklikken} onChange={(e) => setVastklikken(e.target.checked)} className="accent-[var(--color-accent)]" />
                   Vastklikken op raster
                 </label>
-                {Object.keys(opstelling).length > 0 ? (
+                {heeftEigenPlekken(opstelling) ? (
                   <button type="button" className="font-semibold text-accent underline" onClick={() => studio.wijzig(config, {})}>
                     Standaardopstelling
                   </button>
@@ -346,18 +319,14 @@ export function Weergave({ config, binnen = false, studio }: { config: Configura
             ) : null}
           </div>
         </div>
-      )}
+      ) : null}
 
       {!webgl ? <p className="text-sm">Je browser kan geen 3D tonen. Je ziet de plattegrond. Prijs en aanvragen werken gewoon.</p> : null}
       <figcaption className={groot ? 'sr-only' : 'sr-only text-sm text-muted lg:not-sr-only'}>
         {beschrijving}{' '}
-        {modus === 'binnen'
-          ? 'Binnenkant: de voorwand en het dak zijn weggelaten. Je ziet de nestkasten, de zitstokken en het deurtje.'
-          : toon3D
-            ? 'De pootjes, de loopplank en de hoogte van de ren zijn een aanname.'
-            : isVerplaatst(opstelling)
-              ? 'De plattegrond toont nachthok en ren naast elkaar, ook als je ze in 3D anders hebt neergezet.'
-              : 'Wit vierkant: nestkast. Oranje streep: zitstok.'}
+        {toon3D
+          ? `${alleenRen ? 'In deze stap zie je alleen de ren. ' : ''}${ONDERSCHRIFT[bewerkbaar]} De pootjes, de loopplank en de hoogte van de ren zijn een aanname.`
+          : 'Wit vierkant: nestkast. Oranje streep: zitstok.'}
       </figcaption>
     </figure>
   )

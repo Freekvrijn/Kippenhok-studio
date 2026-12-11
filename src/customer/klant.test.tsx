@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App'
@@ -91,7 +91,7 @@ describe('configurator', () => {
 
   it('toont geen bedrag als een prijs ontbreekt, en noemt wat ontbreekt', () => {
     useStudioStore.getState().setDesign({ ...BASIS, materials: { ...BASIS.materials, color: 'op_maat' } }, 'configurator')
-    openPagina('/samenstellen?stap=3')
+    openPagina('/samenstellen?stap=4')
     expect(screen.queryByTestId('prijs-totaal')).not.toBeInTheDocument()
     const prijs = screen.getByRole('region', { name: 'Indicatieprijs' })
     expect(within(prijs).getByText('Nog geen prijs')).toBeInTheDocument()
@@ -101,7 +101,7 @@ describe('configurator', () => {
   it('past een herstelvoorstel uit de regelmotor toe met één klik', async () => {
     const user = userEvent.setup()
     useStudioStore.getState().setDesign({ ...BASIS, animal_profile: { count: 6, size_class: 'standard' } }, 'configurator')
-    openPagina('/samenstellen?stap=4')
+    openPagina('/samenstellen?stap=5')
     await user.click(screen.getByRole('button', { name: 'Kies 2 nestkasten' }))
     expect(useStudioStore.getState().design?.parts.nest_boxes).toBe(2)
     expect(screen.queryByRole('button', { name: 'Kies 2 nestkasten' })).not.toBeInTheDocument()
@@ -117,13 +117,25 @@ describe('configurator', () => {
     expect(screen.getByRole('button', { name: 'Binnenkant' })).toBeDisabled()
   })
 
-  it('heeft zes stappen en de stap staat in het adres', async () => {
+  it('heeft zeven stappen in vaste volgorde en de stap staat in het adres', async () => {
     const user = userEvent.setup()
     openPagina('/samenstellen')
-    expect(screen.getByRole('heading', { name: 'Stap 1 van 6: Model en kippen' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Volgende: afmetingen' }))
-    expect(await screen.findByRole('heading', { name: 'Stap 2 van 6: Afmetingen' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Stap 1 van 7: Model en kippen' })).toBeInTheDocument()
+    const stappen = within(screen.getByRole('navigation', { name: 'Stappen' })).getAllByRole('button')
+    expect(stappen.map((b) => b.textContent)).toEqual([
+      '1. Model en kippen',
+      '2. Ren',
+      '3. Nachthok',
+      '4. Dak en kleur',
+      "5. Inrichting en extra's",
+      '6. Bezorging en montage',
+      '7. Overzicht',
+    ])
+    await user.click(screen.getByRole('button', { name: 'Volgende: ren' }))
+    expect(await screen.findByRole('heading', { name: 'Stap 2 van 7: Ren' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/samenstellen?stap=2')
+    // Het gaas hoort bij de ren.
+    expect(screen.getByRole('radio', { name: /Gaas zwaar/ })).toBeInTheDocument()
   })
 })
 
@@ -218,7 +230,7 @@ describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', (
   it('een nestkast uit de bibliotheek telt mee in stap 4 en in de prijs, en ongedaan maken zet hem terug', async () => {
     const user = userEvent.setup()
     useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
-    openPagina('/samenstellen?stap=4')
+    openPagina('/samenstellen?stap=5')
     const prijsVoor = screen.getByTestId('prijs-totaal').textContent
     expect(screen.getByLabelText('Nestkasten')).toHaveValue(2)
 
@@ -237,7 +249,7 @@ describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', (
   it('ongedaan maken werkt ook voor een keuze in de stappen', async () => {
     const user = userEvent.setup()
     useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
-    openPagina('/samenstellen?stap=3')
+    openPagina('/samenstellen?stap=4')
     await user.click(screen.getByRole('radio', { name: /Dak met isolatie/ }))
     expect(useStudioStore.getState().design?.materials.roof).toBe('insulated')
     await user.keyboard('{Control>}z{/Control}')
@@ -247,7 +259,7 @@ describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', (
   it('een extra kan maar één keer, en de bibliotheek biedt alleen onderdelen uit de prijslijst', async () => {
     const user = userEvent.setup()
     useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
-    openPagina('/samenstellen?stap=4')
+    openPagina('/samenstellen?stap=5')
     await user.click(screen.getByRole('button', { name: /Automatische deuropener toevoegen/ }))
     expect(useStudioStore.getState().design?.extras).toEqual(['DEMO-AUTO'])
     expect(screen.getByRole('button', { name: /Automatische deuropener toevoegen/ })).toBeDisabled()
@@ -258,5 +270,88 @@ describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', (
       'Roofdierveilig slot',
       'Automatische deuropener',
     ])
+  })
+
+  it('de bibliotheek staat alleen bij de inrichting', () => {
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
+    for (const stap of [1, 2, 3, 4, 6, 7]) {
+      const { unmount } = openPagina(`/samenstellen?stap=${stap}`)
+      expect(screen.queryByRole('button', { name: /Nestkast toevoegen/ })).not.toBeInTheDocument()
+      unmount()
+    }
+    openPagina('/samenstellen?stap=5')
+    expect(screen.getByRole('button', { name: /Nestkast toevoegen/ })).toBeInTheDocument()
+  })
+})
+
+describe('stap Nachthok: de plek van het nachthok', () => {
+  it('kies je met knoppen per kant, de prijs verandert niet en ongedaan maken werkt', async () => {
+    const user = userEvent.setup()
+    const config = defaultConfiguration('DEMO-STARTER', 4)
+    useStudioStore.getState().setDesign(config, 'configurator')
+    openPagina('/samenstellen?stap=3')
+    const prijsVoor = screen.getByTestId('prijs-totaal').textContent
+    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
+    expect(screen.getByText('Links naast de ren, achterkanten gelijk')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Achter' }))
+    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'langs', side: 'achter', offset: 0 })
+    expect(screen.getByText('Achter de ren, linkerkanten gelijk')).toBeInTheDocument()
+    expect(screen.getByTestId('prijs-totaal').textContent).toBe(prijsVoor)
+    // De plattegrond tekent dezelfde plek, met de nieuwe buitenmaat.
+    expect(screen.getByRole('img', { name: /achter de ren, linkerkanten gelijk\. Samen 2 × 4,2 m\./ })).toBeInTheDocument()
+
+    await user.keyboard('{Control>}z{/Control}')
+    expect(useStudioStore.getState().design?.placement).toBeUndefined()
+    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
+  })
+
+  it('kan het nachthok in de ren zetten en verschuiven langs de kant', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
+    openPagina('/samenstellen?stap=3')
+    await user.click(screen.getByRole('radio', { name: /^In de ren/ }))
+    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'binnen', side: 'links', offset: 0 })
+    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
+
+    const schuif = screen.getByRole('slider', { name: 'Verschuiven langs de ren' })
+    expect(schuif).toHaveAttribute('max', '2200')
+    fireEvent.change(schuif, { target: { value: '1000' } })
+    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'binnen', side: 'links', offset: 1000 })
+    expect(screen.getByText('In de ren, tegen de linkerkant, 1 m van de achterkant')).toBeInTheDocument()
+    expect(schuif).toHaveAttribute('aria-valuetext', '1 m van de achterkant')
+  })
+
+  it('"In de ren" kan niet als de ren te klein is, en zegt waarom', () => {
+    const config = defaultConfiguration('DEMO-STARTER', 4)
+    useStudioStore.getState().setDesign({ ...config, dimensions: { ...config.dimensions, run: { w: 1000, d: 1000 } } }, 'configurator')
+    openPagina('/samenstellen?stap=3')
+    expect(screen.getByRole('radio', { name: /^In de ren/ })).toBeDisabled()
+    expect(screen.getByText(/Past niet: de ren is te klein\. Voor de kipdeur moet 0,6 m vrij blijven voor de loopplank\./)).toBeInTheDocument()
+  })
+
+  it('wordt de ren te klein, dan staat het nachthok weer naast de ren en dat staat erbij', () => {
+    const config = defaultConfiguration('DEMO-STARTER', 4)
+    useStudioStore
+      .getState()
+      .setDesign({ ...config, dimensions: { ...config.dimensions, run: { w: 1500, d: 3000 } }, placement: { mode: 'binnen', side: 'links', offset: 0 } }, 'configurator')
+    openPagina('/samenstellen?stap=3')
+    expect(screen.getByText('Links naast de ren, achterkanten gelijk')).toBeInTheDocument()
+    expect(screen.getByText('Het nachthok past niet meer in de ren. Het staat nu naast de ren.')).toBeInTheDocument()
+  })
+
+  it('de aanvraag en de offertepagina tonen dezelfde plek en buitenmaat', async () => {
+    const config = { ...defaultConfiguration('DEMO-STARTER', 4), placement: { mode: 'langs' as const, side: 'achter' as const, offset: 0 } }
+    useStudioStore.getState().setDesign(config, 'configurator')
+    const { unmount } = openPagina('/aanvraag')
+    expect(screen.getByText('Achter de ren, linkerkanten gelijk')).toBeInTheDocument()
+    expect(screen.getByText('2 × 4,2 m')).toBeInTheDocument()
+    unmount()
+
+    const inquiry = useStudioStore.getState().submitInquiry({ contact: VERZONNEN_CONTACT, consent: { processing: true, contact: true, share_chat: false } })
+    expect(inquiry.config.placement).toEqual(config.placement)
+    openPagina(`/offerte/${inquiry.ref}`)
+    expect(screen.getByText('Achter de ren, linkerkanten gelijk')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Plek van het nachthok: achter de ren, linkerkanten gelijk\. Samen 2 × 4,2 m\./ })).toBeInTheDocument()
   })
 })

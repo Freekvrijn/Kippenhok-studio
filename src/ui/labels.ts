@@ -1,4 +1,17 @@
-import { catalog, findModel, formatMeters, formatNumber, isCustomSize, type Configuration, type RuleSet } from '../core'
+import {
+  catalog,
+  coopPlacement,
+  findModel,
+  footprint,
+  formatMeters,
+  formatNumber,
+  isCustomSize,
+  placementRange,
+  type Configuration,
+  type Placement,
+  type PlacementSide,
+  type RuleSet,
+} from '../core'
 
 /** Vaste schrijfwijzen voor een ontwerp. Zo staat het in de configurator, de aanvraag en de offerte hetzelfde. */
 
@@ -46,6 +59,42 @@ export function deliveryText(config: Configuration): string {
   return 'Bezorgen, regio nog niet gekozen'
 }
 
+/** Korte namen voor de knoppen per kant. */
+export const SIDE_LABELS: Record<PlacementSide, string> = { links: 'Links', rechts: 'Rechts', achter: 'Achter', voor: 'Voor' }
+
+const NEXT_TO: Record<PlacementSide, string> = {
+  links: 'Links naast de ren',
+  rechts: 'Rechts naast de ren',
+  achter: 'Achter de ren',
+  voor: 'Voor de ren',
+}
+
+const INSIDE: Record<PlacementSide, string> = {
+  links: 'In de ren, tegen de linkerkant',
+  rechts: 'In de ren, tegen de rechterkant',
+  achter: 'In de ren, tegen de achterkant',
+  voor: 'In de ren, tegen de voorkant',
+}
+
+/** Hoe ver het nachthok langs de ren is geschoven, in woorden. */
+export function offsetText(config: Configuration, placement: Placement): string {
+  const sideways = placement.side === 'links' || placement.side === 'rechts'
+  const [start, end] = sideways ? ['achter', 'voor'] : ['linker', 'rechter']
+  const { offset } = placement
+  if (offset === 0) return `${start}kanten gelijk`
+  const { min, max } = placementRange(config, placement.mode, placement.side)
+  if (offset === (max > 0 ? max : min)) return `${end}kanten gelijk`
+  if (offset > 0) return `${formatMeters(offset)} van de ${start}kant`
+  return `steekt ${formatMeters(-offset)} uit aan de ${start}kant`
+}
+
+/** "Links naast de ren, achterkanten gelijk". Dezelfde tekst in de configurator, de aanvraag en de offerte. */
+export function placementText(config: Configuration): string {
+  const placement = coopPlacement(config)
+  const where = placement.mode === 'binnen' ? INSIDE[placement.side] : NEXT_TO[placement.side]
+  return `${where}, ${offsetText(config, placement)}`
+}
+
 export function countLabel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
@@ -55,6 +104,7 @@ export function designRows(config: Configuration): { label: string; value: strin
   const model = findModel(config.model_id)
   const { coop, run } = config.dimensions
   const custom = model ? isCustomSize(config, model) : false
+  const outer = footprint(config)
   return [
     { label: 'Model', value: model?.name ?? config.model_id },
     { label: 'Aantal kippen', value: countText(config.animal_profile.count) },
@@ -63,6 +113,8 @@ export function designRows(config: Configuration): { label: string; value: strin
       value: `${sizeText(coop.w, coop.d)}, hoogte ${formatMeters(coop.h)}${custom ? ' (maatwerk)' : ''}`,
     },
     { label: 'Ren', value: sizeText(run.w, run.d) },
+    { label: 'Plek nachthok', value: placementText(config) },
+    { label: 'Buitenmaat', value: sizeText(outer.w, outer.d) },
     { label: 'Dak', value: ROOF_LABELS[config.materials.roof] },
     { label: 'Gaas', value: MESH_LABELS[config.materials.mesh] },
     { label: 'Kleur', value: colorName(config.materials.color) },

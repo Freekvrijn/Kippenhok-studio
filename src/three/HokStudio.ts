@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { TransformControls } from 'three/addons/controls/TransformControls.js'
-import type { Configuration } from '../core'
+import { coopPlacement, nearestPlacement, samePlacement, type Configuration, type Placement } from '../core'
 import {
   bouwExtra,
   bouwNachthok,
@@ -15,32 +14,46 @@ import {
   ruimGeometrieOp,
   type Bouwset,
 } from './bouw'
-import { binnenNachthok, magneetSnap, maatNaSchalen, maten, opRaster, renZijden, VLOER_BOVEN, type Onderdeel, type Stand } from './opstelling'
+import {
+  binnenNachthok,
+  kanSlepen,
+  maten,
+  nachthokStand,
+  opRaster,
+  renZijden,
+  VLOER_BOVEN,
+  type Bewerkbaar,
+  type Onderdeel,
+  type Stand,
+} from './opstelling'
 
 /**
  * De 3D-studio, gebaseerd op de Hok-Studio van Jorn (three.js).
- * Van Jorn: scène en licht, houten modellen, direct slepen op de grond, raster en magnetisch aansluiten,
- * de gizmo om te verplaatsen, draaien en schalen, en de camerastanden.
- * Anders dan bij Jorn tekent de studio alleen wat in het ontwerp staat. Elke wijziging gaat terug naar het ontwerp,
+ * Van Jorn: scène en licht, houten modellen, direct slepen op de grond, raster en de camerastanden.
+ * Anders dan bij Jorn bouw je stap voor stap. Per stap kun je alleen bij het onderdeel van die stap (`bewerkbaar`):
+ * het nachthok glijdt langs de rand van de ren of staat erin, en de inrichting blijft binnen het nachthok.
+ * De studio tekent alleen wat in het ontwerp staat. Elke wijziging gaat terug naar het ontwerp,
  * zodat de stappen, de prijs en de meldingen meteen meerekenen.
  */
 
 export type Camerastand = 'schuin' | 'boven' | 'voor' | 'zij' | 'binnen'
-export type Gereedschap = 'translate' | 'rotate' | 'scale'
 
 export interface StudioGebeurtenissen {
   kies: (id: string | null) => void
+  /** Nieuwe plek van een nestkast of zitstok, in de maten van het nachthok. */
   verplaats: (id: string, stand: Stand) => void
-  /** Nieuw ontwerp na schalen. De maten zijn al afgerond op de toegestane maten van het model. */
-  schaal: (config: Configuration) => void
-  /** Tijdens het schalen: het ontwerp zoals het wordt. null als het schalen klaar is. */
-  maatLive: (config: Configuration | null) => void
+  /** Nieuwe plek van het nachthok, al afgerond op een toegestane plek. */
+  plaats: (placement: Placement) => void
 }
 
 export interface StudioToestand {
   config: Configuration
   onderdelen: Onderdeel[]
+  /** Kijk in het nachthok: zonder voorwand en dak. */
   binnen: boolean
+  /** Stap Ren: alleen de ren, zonder nachthok. */
+  alleenRen: boolean
+  bewerkbaar: Bewerkbaar
   gekozen: string | null
   vastklikken: boolean
 }
@@ -52,6 +65,8 @@ interface Sleep {
   offset: THREE.Vector3
   bewogen: boolean
   pointerId: number
+  /** Bij het nachthok: de plek waar het nu staat tijdens het slepen. */
+  plek: Placement | null
 }
 
 interface Tween {
@@ -85,7 +100,6 @@ export class HokStudio {
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200)
   private readonly orbit: OrbitControls
-  private readonly transform: TransformControls
   private readonly raycaster = new THREE.Raycaster()
   private readonly zon: THREE.DirectionalLight
   private readonly grond: THREE.Mesh
@@ -101,7 +115,6 @@ export class HokStudio {
   private bouwSleutel = ''
   private gekozenId: string | null = null
   private selectieKader: THREE.BoxHelper | null = null
-  private gereedschap: Gereedschap = 'translate'
   private sleep: Sleep | null = null
   private neer: { x: number; y: number; opLeeg: boolean } | null = null
   private tween: Tween | null = null
@@ -113,7 +126,8 @@ export class HokStudio {
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // PCFSoftShadowMap bestaat niet meer in deze versie van three.js. Die viel al terug op PCFShadowMap, met een waarschuwing.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     const dom = this.renderer.domElement
     dom.style.display = 'block'
@@ -134,11 +148,7 @@ export class HokStudio {
     this.raster = new THREE.GridHelper(30, 120, 0x81917a, 0xa8b5a2)
     this.scene.add(this.grond, this.raster, this.wereld)
 
-    // Volgorde telt: eerst de gizmo, dan het slepen, dan de camera.
-    // Zo gaat de gizmo voor, en kan het slepen de camera uitzetten voordat die begint te draaien.
-    this.transform = new TransformControls(this.camera, dom)
-    this.transform.size = 1.1
-    this.scene.add(this.transform.getHelper())
+    // Volgorde telt: eerst het slepen, dan de camera. Zo kan het slepen de camera uitzetten voordat die begint te draaien.
     dom.addEventListener('pointerdown', this.opNeer)
     dom.addEventListener('pointermove', this.opBeweeg)
     dom.addEventListener('pointerup', this.opLos)
@@ -159,12 +169,6 @@ export class HokStudio {
       this.tween = null
     })
 
-    this.transform.addEventListener('dragging-changed', (event) => {
-      this.orbit.enabled = !event.value
-      if (!event.value) this.gizmoKlaar()
-    })
-    this.transform.addEventListener('objectChange', () => this.gizmoBeweegt())
-
     this.raycaster.params.Line = { threshold: 0.01 }
     this.textuur = maakHoutTextuur()
 
@@ -177,17 +181,12 @@ export class HokStudio {
   // ---------- Bijwerken vanuit React ----------
 
   bijwerken(toestand: StudioToestand): void {
-    const eersteKeer = this.toestand === null
-    const binnenWissel = this.toestand !== null && this.toestand.binnen !== toestand.binnen
+    const vorige = this.toestand
     this.toestand = toestand
     this.verwerk()
-    if (eersteKeer) this.camerastand(toestand.binnen ? 'binnen' : 'schuin', true)
-    else if (binnenWissel) this.camerastand(toestand.binnen ? 'binnen' : 'schuin')
-  }
-
-  zetGereedschap(gereedschap: Gereedschap): void {
-    this.gereedschap = gereedschap
-    this.koppelGizmo()
+    // Bij een andere stap waarin je iets anders ziet, gaat de camera naar de beginstand van die stap.
+    if (!vorige) this.camerastand(toestand.binnen ? 'binnen' : 'schuin', true)
+    else if (vorige.binnen !== toestand.binnen || vorige.alleenRen !== toestand.alleenRen) this.camerastand(toestand.binnen ? 'binnen' : 'schuin')
   }
 
   /** Punt op de vloer van het nachthok onder de muis, in de maten van het nachthok. Voor slepen uit de bibliotheek. */
@@ -223,8 +222,6 @@ export class HokStudio {
     dom.removeEventListener('pointerup', this.opLos)
     dom.removeEventListener('pointercancel', this.opLos)
     dom.removeEventListener('contextmenu', this.geenMenu)
-    this.transform.detach()
-    this.transform.dispose()
     this.orbit.dispose()
     this.verwijderKader()
     this.ruimWereldOp()
@@ -241,10 +238,10 @@ export class HokStudio {
   private verwerk(): void {
     const t = this.toestand
     if (!t) return
-    const sleutel = JSON.stringify([t.config.dimensions, t.config.materials, t.config.extras, t.onderdelen])
+    const sleutel = JSON.stringify([t.config.dimensions, coopPlacement(t.config), t.config.materials, t.config.extras, t.onderdelen, t.alleenRen])
     // Tijdens slepen niet opnieuw bouwen. Na het loslaten komt er toch een nieuwe toestand.
     let herbouwd = false
-    if (sleutel !== this.bouwSleutel && !this.sleep && !this.transform.dragging) {
+    if (sleutel !== this.bouwSleutel && !this.sleep) {
       this.bouw(t)
       this.bouwSleutel = sleutel
       herbouwd = true
@@ -266,7 +263,6 @@ export class HokStudio {
   }
 
   private bouw(t: StudioToestand): void {
-    this.transform.detach()
     this.verwijderKader()
     this.ruimWereldOp()
 
@@ -277,16 +273,19 @@ export class HokStudio {
       object.rotation.order = 'YXZ'
       object.position.set(onderdeel.stand.x, onderdeel.stand.y, onderdeel.stand.z)
       object.rotation.set(0, onderdeel.stand.rot, 0)
+      // Gespiegeld nachthok: de kipdeur zit dan in de linkerwand. three.js draait de vlakken dan zelf om.
+      object.scale.set(onderdeel.spiegel ? -1 : 1, 1, 1)
       object.userData.onderdeelId = onderdeel.id
       this.objecten.set(onderdeel.id, object)
     }
 
+    // In de stap Ren staat alleen de ren er, rondom met gaas. De inrichting zit in het nachthok, dus die is dan ook weg.
     const hok = bouwNachthok(m, t.config, set)
-    const ren = bouwRen(m, set, renZijden(t.onderdelen))
+    const ren = bouwRen(m, set, renZijden(t.config, !t.alleenRen))
     for (const onderdeel of t.onderdelen) {
       if (onderdeel.id === 'nachthok') {
         plaats(hok.groep, onderdeel)
-        this.wereld.add(hok.groep)
+        if (!t.alleenRen) this.wereld.add(hok.groep)
       } else if (onderdeel.id === 'ren') {
         plaats(ren, onderdeel)
         this.wereld.add(ren)
@@ -297,7 +296,14 @@ export class HokStudio {
         hok.groep.add(object)
       }
     }
-    this.nachthokDelen = { voorkant: hok.voorkant, dak: hok.dak }
+    if (t.alleenRen) {
+      ruimGeometrieOp(hok.groep)
+      ruimEigenMaterialenOp(hok.groep, set)
+      this.objecten.delete('nachthok')
+      for (const onderdeel of t.onderdelen) if (onderdeel.inNachthok) this.objecten.delete(onderdeel.id)
+    } else {
+      this.nachthokDelen = { voorkant: hok.voorkant, dak: hok.dak }
+    }
 
     // Zon en schaduw passend bij het ontwerp.
     const bol = new THREE.Box3().setFromObject(this.wereld).getBoundingSphere(new THREE.Sphere())
@@ -314,6 +320,9 @@ export class HokStudio {
       this.nachthokDelen.voorkant.visible = !binnen
       this.nachthokDelen.dak.visible = !binnen
     }
+    // Kijk je in een nachthok dat in de ren staat, dan zit het gaas van de ren in de weg.
+    const ren = this.objecten.get('ren')
+    if (ren && this.toestand) ren.visible = !(binnen && coopPlacement(this.toestand.config).mode === 'binnen')
     for (const onderdeel of this.toestand?.onderdelen ?? []) {
       const object = this.objecten.get(onderdeel.id)
       if (object && onderdeel.opVoorkant) object.visible = !binnen
@@ -324,7 +333,7 @@ export class HokStudio {
     return id ? this.toestand?.onderdelen.find((o) => o.id === id) : undefined
   }
 
-  // ---------- Selectie en gizmo ----------
+  // ---------- Selectie ----------
 
   private verwijderKader(): void {
     if (!this.selectieKader) return
@@ -337,71 +346,11 @@ export class HokStudio {
   private zetSelectie(id: string | null, opnieuw = false): void {
     if (id === this.gekozenId && !opnieuw) return
     this.gekozenId = id
-    this.transform.detach()
     this.verwijderKader()
     const object = id ? this.objecten.get(id) : undefined
     if (!object) return
     this.selectieKader = new THREE.BoxHelper(object, 0x2785df)
     this.scene.add(this.selectieKader)
-    this.koppelGizmo()
-  }
-
-  private koppelGizmo(): void {
-    this.transform.detach()
-    const onderdeel = this.onderdeel(this.gekozenId)
-    const object = this.gekozenId ? this.objecten.get(this.gekozenId) : undefined
-    if (!onderdeel || !object || !onderdeel.verplaatsbaar) return
-    const los = !onderdeel.inNachthok
-    if (this.gereedschap === 'scale' && !los) return
-    const t = this.transform
-    t.setMode(this.gereedschap)
-    t.setSpace(this.gereedschap === 'translate' ? 'world' : 'local')
-    t.showX = this.gereedschap !== 'rotate'
-    t.showZ = this.gereedschap !== 'rotate'
-    // Nachthok en ren blijven op de grond. Alleen de hoogte van het nachthok is een maat.
-    t.showY = this.gereedschap === 'rotate' || (this.gereedschap === 'translate' ? !los : onderdeel.id === 'nachthok')
-    const vast = this.toestand?.vastklikken ?? true
-    t.setTranslationSnap(vast ? (los ? 0.25 : 0.05) : null)
-    t.setRotationSnap(vast ? Math.PI / 12 : null)
-    t.setScaleSnap(null)
-    t.attach(object)
-  }
-
-  private gizmoBeweegt(): void {
-    const object = this.transform.object
-    const onderdeel = this.onderdeel(this.gekozenId)
-    if (!object || !onderdeel || !this.toestand) return
-    object.rotation.x = 0
-    object.rotation.z = 0
-    if (this.gereedschap === 'scale') {
-      object.scale.set(Math.max(0.2, object.scale.x), Math.max(0.2, object.scale.y), Math.max(0.2, object.scale.z))
-      this.events.maatLive(maatNaSchalen(this.toestand.config, onderdeel.id, object.scale) ?? this.toestand.config)
-      return
-    }
-    if (onderdeel.inNachthok) {
-      const s = binnenNachthok(standVan(object), onderdeel.maat, maten(this.toestand.config))
-      object.position.set(s.x, s.y, s.z)
-    } else {
-      object.position.y = 0
-    }
-  }
-
-  private gizmoKlaar(): void {
-    const object = this.transform.object
-    const onderdeel = this.onderdeel(this.gekozenId)
-    if (!object || !onderdeel || !this.toestand) return
-    if (this.gereedschap === 'scale') {
-      const nieuw = maatNaSchalen(this.toestand.config, onderdeel.id, object.scale)
-      object.scale.set(1, 1, 1)
-      this.events.maatLive(null)
-      if (nieuw) this.events.schaal(nieuw)
-      return
-    }
-    const stand = standVan(object)
-    const oud = onderdeel.stand
-    const gelijk = Math.abs(stand.x - oud.x) + Math.abs(stand.y - oud.y) + Math.abs(stand.z - oud.z) + Math.abs(stand.rot - oud.rot) < 1e-4
-    if (!gelijk) this.events.verplaats(onderdeel.id, stand)
-    else this.verwerk()
   }
 
   // ---------- Aanwijzen en slepen (Jorn) ----------
@@ -412,30 +361,34 @@ export class HokStudio {
     this.raycaster.setFromCamera(punt, this.camera)
   }
 
+  /** Het onderdeel onder de muis dat je in deze stap mag slepen. Gaas of een ander onderdeel ervoor telt niet. */
   private raak(clientX: number, clientY: number): string | null {
+    const t = this.toestand
+    if (!t || t.bewerkbaar === 'niets') return null
     this.zetStraal(clientX, clientY)
     for (const treffer of this.raycaster.intersectObjects(this.wereld.children, true)) {
       if (!zichtbaar(treffer.object)) continue
-      let object: THREE.Object3D | null = treffer.object
-      while (object && !object.userData.onderdeelId) object = object.parent
-      if (object) return object.userData.onderdeelId as string
+      // Van het geraakte stukje omhoog naar het eerste onderdeel dat nu bewerkbaar is. Zo pak je in de stap Nachthok
+      // het hele hok, ook als je op een nestkast erin klikt.
+      for (let object: THREE.Object3D | null = treffer.object; object; object = object.parent) {
+        const id = object.userData.onderdeelId as string | undefined
+        const onderdeel = this.onderdeel(id ?? null)
+        if (onderdeel && kanSlepen(onderdeel, t.bewerkbaar)) return onderdeel.id
+      }
     }
     return null
   }
 
   private opNeer = (event: PointerEvent): void => {
     if (event.button !== 0 || !this.toestand) return
-    if (this.transform.dragging || this.transform.axis !== null) return
     const id = this.raak(event.clientX, event.clientY)
     this.neer = { x: event.clientX, y: event.clientY, opLeeg: id === null }
     if (!id) return
-    const onderdeel = this.onderdeel(id)
     const wasGekozen = this.gekozenId === id
     if (!wasGekozen) {
       this.zetSelectie(id)
       this.events.kies(id)
     }
-    if (!onderdeel?.verplaatsbaar) return
     // Op een touchscreen eerst kiezen en dan slepen. Anders verschuif je het hok als je alleen wilt draaien.
     if (event.pointerType === 'touch' && !wasGekozen) return
     const object = this.objecten.get(id)
@@ -445,7 +398,7 @@ export class HokStudio {
     const punt = new THREE.Vector3()
     if (!this.raycaster.ray.intersectPlane(vlak, punt)) return
     const lokaal = object.parent.worldToLocal(punt)
-    this.sleep = { id, object, vlak, offset: object.position.clone().sub(lokaal), bewogen: false, pointerId: event.pointerId }
+    this.sleep = { id, object, vlak, offset: object.position.clone().sub(lokaal), bewogen: false, pointerId: event.pointerId, plek: null }
     this.orbit.enabled = false
     this.renderer.domElement.setPointerCapture(event.pointerId)
     this.renderer.domElement.style.cursor = 'grabbing'
@@ -466,17 +419,22 @@ export class HokStudio {
         const z = t.vastklikken ? opRaster(lokaal.z, 0.05) : lokaal.z
         const b = binnenNachthok({ x, y: s.object.position.y, z, rot: s.object.rotation.y }, onderdeel.maat, maten(t.config))
         s.object.position.set(b.x, b.y, b.z)
-      } else {
-        let pos = { x: lokaal.x, z: lokaal.z }
-        if (t.vastklikken) pos = magneetSnap(s.id, { x: opRaster(pos.x), z: opRaster(pos.z) }, t.onderdelen)
-        s.object.position.set(pos.x, 0, pos.z)
+      } else if (onderdeel.id === 'nachthok') {
+        // Het nachthok gaat naar de dichtstbijzijnde toegestane plek: langs een kant van de ren, of erin als het past.
+        const plek = nearestPlacement(t.config, { x: lokaal.x * 1000, z: lokaal.z * 1000 })
+        if (!s.plek || !samePlacement(plek, s.plek)) {
+          s.plek = plek
+          const { stand, spiegel } = nachthokStand(t.config, plek)
+          s.object.position.set(stand.x, 0, stand.z)
+          s.object.rotation.set(0, stand.rot, 0)
+          s.object.scale.set(spiegel ? -1 : 1, 1, 1)
+        }
       }
       s.bewogen = true
       return
     }
-    if (event.pointerType === 'mouse' && !this.transform.dragging && event.buttons === 0) {
-      const id = this.raak(event.clientX, event.clientY)
-      this.renderer.domElement.style.cursor = id ? (this.onderdeel(id)?.verplaatsbaar ? 'grab' : 'pointer') : ''
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      this.renderer.domElement.style.cursor = this.raak(event.clientX, event.clientY) ? 'grab' : ''
     }
   }
 
@@ -487,8 +445,10 @@ export class HokStudio {
       this.orbit.enabled = true
       this.renderer.domElement.style.cursor = ''
       if (this.renderer.domElement.hasPointerCapture(s.pointerId)) this.renderer.domElement.releasePointerCapture(s.pointerId)
-      if (s.bewogen) this.events.verplaats(s.id, standVan(s.object))
-      else this.verwerk()
+      const t = this.toestand
+      if (s.bewogen && s.id === 'nachthok' && s.plek && t && !samePlacement(s.plek, coopPlacement(t.config))) this.events.plaats(s.plek)
+      else if (s.bewogen && s.id !== 'nachthok') this.events.verplaats(s.id, standVan(s.object))
+      else this.herbouw()
     } else if (this.neer?.opLeeg && Math.hypot(event.clientX - this.neer.x, event.clientY - this.neer.y) < 5) {
       // Klik op de achtergrond zonder te slepen: selectie weg. Slepen om te draaien laat de selectie staan.
       this.zetSelectie(null)
@@ -498,6 +458,12 @@ export class HokStudio {
   }
 
   private geenMenu = (event: Event): void => event.preventDefault()
+
+  /** Terug naar de toestand uit het ontwerp, bijvoorbeeld als het nachthok weer op dezelfde plek is losgelaten. */
+  private herbouw(): void {
+    this.bouwSleutel = ''
+    this.verwerk()
+  }
 
   // ---------- Camera ----------
 
@@ -526,15 +492,19 @@ export class HokStudio {
         return { pos: new V(c.x, r * 1.9 + 1, c.z + 0.01), doel: new V(c.x, 0, c.z) }
       case 'voor':
         return { pos: new V(c.x, s.y * 0.55, c.z + s.z / 2 + r * 1.2), doel: new V(c.x, s.y * 0.4, c.z) }
-      case 'zij':
+      case 'zij': {
         // Van de kant van het nachthok, zodat de ren er niet voor staat.
-        return { pos: new V(c.x - s.x / 2 - r * 1.2, s.y * 0.55, c.z), doel: new V(c.x, s.y * 0.4, c.z) }
+        const hok = this.objecten.get('nachthok')
+        const kant = hok && hok.position.x > c.x + 0.01 ? 1 : -1
+        return { pos: new V(c.x + kant * (s.x / 2 + r * 1.2), s.y * 0.55, c.z), doel: new V(c.x, s.y * 0.4, c.z) }
+      }
       case 'binnen': {
         const hok = this.objecten.get('nachthok')
         if (!hok) return null
         const m = maten(this.toestand.config)
         const midden = hok.localToWorld(new V(0, VLOER_BOVEN + m.ch / 2, 0))
-        const voor = new V(0, 0, 1).applyQuaternion(hok.getWorldQuaternion(new THREE.Quaternion()))
+        // De voorkant (met de werkdeur) draait mee met het nachthok. Spiegelen verandert de voorkant niet.
+        const voor = new V(Math.sin(hok.rotation.y), 0, Math.cos(hok.rotation.y))
         const afstand = (Math.max(m.cw, m.ch) * 1.15 + 0.4) * Math.max(1, 1.1 / Math.max(this.camera.aspect, 0.3))
         return { pos: midden.clone().addScaledVector(voor, m.cd / 2 + afstand).add(new V(0, m.ch * 0.35, 0)), doel: midden }
       }

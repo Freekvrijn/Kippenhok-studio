@@ -213,7 +213,7 @@ export function AanvraagPage() {
           <section className="card space-y-3">
             <h2 className="eyebrow">Je ontwerp</h2>
             <OntwerpSamenvatting config={design} />
-            <Link to="/samenstellen?stap=6" className="text-sm">
+            <Link to="/samenstellen?stap=7" className="text-sm">
               Ontwerp aanpassen
             </Link>
           </section>

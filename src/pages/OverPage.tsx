@@ -78,8 +78,10 @@ export function OverPage() {
           <li>De rollen Klant, Medewerker en Beheerder zijn een schakelaar. Er is geen echte inlog.</li>
           <li>Er wordt geen e-mail verstuurd en er wordt niets besteld.</li>
           <li>
-            De 3D-studio bouwt voort op het Hok-Studio-prototype van Jorn. Waar je onderdelen neerzet, is alleen voor de
-            weergave. De prijs volgt uit de aantallen en maten.
+            De 3D-studio bouwt voort op het Hok-Studio-prototype van Jorn. Je bouwt stap voor stap: eerst de ren, dan het
+            nachthok en zijn plek, dan de binnenkant. De plek van het nachthok hoort bij je ontwerp en staat ook op de
+            plattegrond en in de aanvraag. Waar je de inrichting neerzet, is alleen voor de weergave. De prijs volgt uit de
+            aantallen en maten.
           </li>
           <li>Echt is alleen de code zelf. Die staat openbaar op GitHub, met de toetsen erbij.</li>
         </ul>

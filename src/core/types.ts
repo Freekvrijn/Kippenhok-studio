@@ -69,6 +69,19 @@ export interface PriceList {
 
 // ---------- Configuratie (bijlage G2, vereenvoudigd) ----------
 
+export type PlacementSide = 'links' | 'rechts' | 'achter' | 'voor'
+
+/**
+ * Plek van het nachthok: naast de ren of erin, tegen welke kant, en hoeveel mm verschoven langs die kant.
+ * Telt niet mee voor de prijs of de regels. Lees de plek via `coopPlacement(config)` in `placement.ts`.
+ */
+export interface Placement {
+  mode: 'langs' | 'binnen'
+  side: PlacementSide
+  /** In mm. 0: achterkanten gelijk (links, rechts) of linkerkanten gelijk (achter, voor). */
+  offset: number
+}
+
 export interface Configuration {
   schema_version: '1.0'
   model_id: string
@@ -81,6 +94,8 @@ export interface Configuration {
     coop: { w: number; d: number; h: number }
     run: { w: number; d: number }
   }
+  /** Ontbreekt bij oudere ontwerpen en voorstellen uit de chat. Dan staat het nachthok links naast de ren, achterkanten gelijk. */
+  placement?: Placement
   materials: {
     roof: 'standard' | 'insulated'
     mesh: 'standard' | 'heavy'

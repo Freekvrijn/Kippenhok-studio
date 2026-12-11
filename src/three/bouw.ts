@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Configuration } from '../core'
-import { KIPDEUR, NEST, POOT, VLOER, VLOER_BOVEN, WAND, werkdeur, type Maten, type Onderdeel } from './opstelling'
+import { dakMaten, KIPDEUR, NEST, POOT, VLOER, VLOER_BOVEN, WAND, werkdeur, type Maten, type Onderdeel, type RenZijden } from './opstelling'
 
 /**
  * Parametrische modellen, overgenomen uit de Hok-Studio van Jorn en aangepast aan ons ontwerp:
@@ -127,14 +127,19 @@ function gaasPaneel(w: number, h: number, set: Bouwset): THREE.Group {
   return groep
 }
 
-/** Ren (Jorn): gaaspanelen rondom en bovenop. Waar het nachthok ertegen staat, blijft de zijkant open. */
-export function bouwRen(m: Maten, set: Bouwset, zijden: { links: [number, number][]; rechts: [number, number][] }): THREE.Group {
+/** Ren (Jorn): gaaspanelen rondom en bovenop. Waar het nachthok ertegen staat, blijft die kant open. */
+export function bouwRen(m: Maten, set: Bouwset, zijden: RenZijden): THREE.Group {
   const groep = new THREE.Group()
   const h = m.renHoogte
-  for (const z of [-m.rd / 2, m.rd / 2]) {
-    const paneel = gaasPaneel(m.rw, h, set)
-    paneel.position.z = z
-    groep.add(paneel)
+  for (const [kant, stukken] of [
+    [-1, zijden.achter],
+    [1, zijden.voor],
+  ] as const) {
+    for (const [a, b] of stukken) {
+      const paneel = gaasPaneel(b - a, h, set)
+      paneel.position.set((a + b) / 2, 0, (kant * m.rd) / 2)
+      groep.add(paneel)
+    }
   }
   for (const [kant, stukken] of [
     [-1, zijden.links],
@@ -156,7 +161,7 @@ export function bouwRen(m: Maten, set: Bouwset, zijden: { links: [number, number
 
 /**
  * Nachthok in de stijl van Jorn: op pootjes, wanden van liggende planken, een zadeldak en een loopplank.
- * De kipdeur zit in de rechterwand, naar de ren. Voorkant en dak zitten in aparte groepen,
+ * De kipdeur zit in de rechterwand. De studio draait of spiegelt het hok, zodat die naar de ren wijst. Voorkant en dak zitten in aparte groepen,
  * zodat de binnenweergave ze kan weglaten.
  */
 export function bouwNachthok(m: Maten, config: Configuration, set: Bouwset): { groep: THREE.Group; voorkant: THREE.Group; dak: THREE.Group } {
@@ -227,7 +232,7 @@ export function bouwNachthok(m: Maten, config: Configuration, set: Bouwset): { g
   blok(voorkant, 0.02, 0.07, 0.02, deur.x + deur.b / 2 - 0.04, yDeur + 0.06, cd / 2 + 0.025, set.metaal)
 
   // Zadeldak (Jorn). Standaard: houten dak met dakleer. Met isolatie: dikker, met een isolatielaag ertussen.
-  const stijging = Math.min(0.32, Math.max(0.12, cw * 0.16))
+  const { stijging } = dakMaten(cw, ch, config.materials.roof === 'insulated')
   const hoek = Math.atan2(stijging, cw / 2)
   const lagen: [number, THREE.Material][] =
     config.materials.roof === 'insulated'

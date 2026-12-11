@@ -1,12 +1,13 @@
-import { catalog, findModel, type Configuration, type Range } from '../core'
+import { catalog, coopPlacement, planLayout, type Configuration, type Placement, type PlacementSide } from '../core'
 import { componentName } from '../ui/labels'
 
 /**
  * Opstelling van de 3D-studio, gebaseerd op de Hok-Studio van Jorn.
  * Puur TypeScript zonder three.js. Zo is het te toetsen en blijft three.js uit de hoofdbundel.
  *
- * Het ontwerp (Configuration) blijft de enige bron voor maten, materialen en aantallen, en dus voor de prijs.
- * De opstelling bewaart alleen waar je onderdelen neerzet en hoe je ze draait. Die telt niet mee voor prijs of regels.
+ * Het ontwerp (Configuration) blijft de enige bron voor maten, materialen, aantallen en de plek van het nachthok.
+ * De ren staat altijd in het midden. Het nachthok staat waar `placement` in het ontwerp zegt (zie core/placement.ts).
+ * De opstelling bewaart alleen waar je de inrichting neerzet en hoe je die draait. Die telt niet mee voor prijs of regels.
  * Alles rekent in meters en radialen.
  */
 
@@ -26,6 +27,9 @@ export const SLEEP_TYPE = 'application/x-hokstudio-onderdeel'
 
 export type Soort = 'nachthok' | 'ren' | 'nestkast' | 'zitstok' | 'extra'
 
+/** Wat je in een stap in 3D mag slepen. In de andere stappen kijk je alleen. */
+export type Bewerkbaar = 'niets' | 'nachthok' | 'inrichting'
+
 export interface Stand {
   x: number
   y: number
@@ -34,7 +38,7 @@ export interface Stand {
   rot: number
 }
 
-/** Alleen de onderdelen die iemand zelf heeft verplaatst of gedraaid. De rest staat op de standaardplek. */
+/** Alleen de inrichting die iemand zelf heeft verplaatst of gedraaid. De rest staat op de standaardplek. */
 export type Opstelling = Record<string, Stand>
 
 export interface Onderdeel {
@@ -45,8 +49,9 @@ export interface Onderdeel {
   /** true: de stand is ten opzichte van het nachthok, dus het onderdeel beweegt mee. */
   inNachthok: boolean
   stand: Stand
+  /** Alleen bij het nachthok: gespiegeld, zodat de kipdeur in de linkerwand zit. */
+  spiegel?: boolean
   maat: { w: number; h: number; d: number }
-  verplaatsbaar: boolean
   verwijderbaar: boolean
   dupliceerbaar: boolean
   /** Zit aan de voorkant. In de binnenweergave is de voorkant weggelaten. */
@@ -59,14 +64,37 @@ export interface Maten {
   ch: number
   rw: number
   rd: number
-  /** ASSUMPTION (A17): de ren is even hoog als de bovenkant van de wanden van het nachthok. */
+  /**
+   * ASSUMPTION (A17): de ren is even hoog als de bovenkant van de wanden van het nachthok.
+   * Staat het nachthok in de ren, dan is de ren 10 cm hoger dan de nok van het dak.
+   */
   renHoogte: number
+}
+
+/** Zadeldak (Jorn): hoe hoog het dak oploopt, hoe dik het is en waar de nok uitkomt. */
+export function dakMaten(cw: number, ch: number, isolatie: boolean): { stijging: number; nok: number } {
+  const stijging = Math.min(0.32, Math.max(0.12, cw * 0.16))
+  // Dikte van de lagen in bouw.ts: plaat en dakleer, met isolatie ertussen. Plus de helft van de nokbalk.
+  const dikte = isolatie ? 0.085 : 0.035
+  return { stijging, nok: VLOER_BOVEN + ch + stijging + dikte + 0.02 }
 }
 
 export function maten(config: Configuration): Maten {
   const { coop, run } = config.dimensions
+  const cw = coop.w / 1000
   const ch = coop.h / 1000
-  return { cw: coop.w / 1000, cd: coop.d / 1000, ch, rw: run.w / 1000, rd: run.d / 1000, renHoogte: VLOER_BOVEN + ch }
+  const binnen = coopPlacement(config).mode === 'binnen'
+  const renHoogte = binnen ? dakMaten(cw, ch, config.materials.roof === 'insulated').nok + 0.1 : VLOER_BOVEN + ch
+  return { cw, cd: coop.d / 1000, ch, rw: run.w / 1000, rd: run.d / 1000, renHoogte }
+}
+
+/** Stand van het nachthok bij een plek. De ren staat op (0, 0), dus de maten uit de plattegrond gaan direct over. */
+export function nachthokStand(config: Configuration, placement?: Placement): { stand: Stand; spiegel: boolean } {
+  const c = planLayout(config, placement).coop
+  return {
+    stand: { x: (c.x + c.w / 2) / 1000, y: 0, z: (c.z + c.d / 2) / 1000, rot: c.turned ? -Math.PI / 2 : 0 },
+    spiegel: c.mirrored,
+  }
 }
 
 /** Werkdeur in de voorwand, voor het schoonmaken. Alleen voor de weergave. */
@@ -132,12 +160,7 @@ function zitstokStandaard(i: number, n: number, m: Maten): Stand {
 /** Alle onderdelen van het ontwerp, met hun stand. De opstelling past alleen de plek aan, nooit de aantallen. */
 export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {}): Onderdeel[] {
   const m = maten(config)
-  const W = m.cw + m.rw
-  const D = Math.max(m.cd, m.rd)
-  const los = (id: string, standaard: Stand): Stand => {
-    const s = opstelling[id] ?? standaard
-    return { x: s.x, y: 0, z: s.z, rot: s.rot }
-  }
+  const hok = nachthokStand(config)
   const lijst: Onderdeel[] = [
     {
       id: 'nachthok',
@@ -145,9 +168,9 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
       sku: null,
       naam: 'Nachthok',
       inNachthok: false,
-      stand: los('nachthok', { x: -W / 2 + m.cw / 2, y: 0, z: -D / 2 + m.cd / 2, rot: 0 }),
+      stand: hok.stand,
+      spiegel: hok.spiegel,
       maat: { w: m.cw, h: VLOER_BOVEN + m.ch, d: m.cd },
-      verplaatsbaar: true,
       verwijderbaar: false,
       dupliceerbaar: false,
       opVoorkant: false,
@@ -158,9 +181,8 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
       sku: null,
       naam: 'Ren',
       inNachthok: false,
-      stand: los('ren', { x: -W / 2 + m.cw + m.rw / 2, y: 0, z: -D / 2 + m.rd / 2, rot: 0 }),
+      stand: { x: 0, y: 0, z: 0, rot: 0 },
       maat: { w: m.rw, h: m.renHoogte, d: m.rd },
-      verplaatsbaar: true,
       verwijderbaar: false,
       dupliceerbaar: false,
       opVoorkant: false,
@@ -179,7 +201,6 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
       inNachthok: true,
       stand: binnenNachthok(opstelling[id] ?? nestStandaard(i, nests, m), maat, m),
       maat,
-      verplaatsbaar: true,
       verwijderbaar: true,
       dupliceerbaar: nests < MAX_AANTAL,
       opVoorkant: false,
@@ -198,7 +219,6 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
       inNachthok: true,
       stand: binnenNachthok(opstelling[id] ?? zitstokStandaard(i, perches, m), maat, m),
       maat,
-      verplaatsbaar: true,
       verwijderbaar: true,
       dupliceerbaar: perches < MAX_AANTAL,
       opVoorkant: false,
@@ -220,7 +240,6 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
         ? { x: m.cw / 2 + 0.03, y: VLOER_BOVEN + 0.12, z: clamp(-(KIPDEUR.b / 2 + 0.1), -m.cd / 2 + 0.07, 0), rot: 0 }
         : { x: deur.x + deur.b / 2 - 0.12, y: VLOER_BOVEN + 0.06 + deur.h / 2 - 0.06, z: m.cd / 2 + 0.02, rot: 0 },
       maat: auto ? { w: 0.06, h: 0.16, d: 0.12 } : { w: 0.07, h: 0.12, d: 0.03 },
-      verplaatsbaar: false,
       verwijderbaar: true,
       dupliceerbaar: false,
       opVoorkant: !auto,
@@ -229,14 +248,24 @@ export function maakOnderdelen(config: Configuration, opstelling: Opstelling = {
   return lijst
 }
 
-/** Heeft iemand het nachthok of de ren verplaatst? Dan wijkt de 3D-opstelling af van de plattegrond. */
-export function isVerplaatst(opstelling: Opstelling): boolean {
-  return 'nachthok' in opstelling || 'ren' in opstelling
+/** Mag je dit onderdeel in deze stap slepen? In stap Nachthok alleen het nachthok, bij de inrichting alleen nestkasten en zitstokken. */
+export function kanSlepen(onderdeel: Onderdeel, bewerkbaar: Bewerkbaar): boolean {
+  if (bewerkbaar === 'nachthok') return onderdeel.id === 'nachthok'
+  if (bewerkbaar === 'inrichting') return onderdeel.soort === 'nestkast' || onderdeel.soort === 'zitstok'
+  return false
+}
+
+/** Heeft iemand de inrichting zelf neergezet? Dan kan die terug naar de standaardplek. */
+export function heeftEigenPlekken(opstelling: Opstelling): boolean {
+  return Object.keys(opstelling).some((id) => id.startsWith('nestkast-') || id.startsWith('zitstok-'))
 }
 
 // ---------- Ren tegen het nachthok ----------
 
 type Stuk = [number, number]
+
+/** Delen van elke kant van de ren die gaas krijgen. Links en rechts in z, achter en voor in x, ten opzichte van het midden van de ren. */
+export type RenZijden = Record<PlacementSide, Stuk[]>
 
 function zonder(stukken: Stuk[], weg: Stuk): Stuk[] {
   const uit: Stuk[] = []
@@ -251,85 +280,29 @@ function zonder(stukken: Stuk[], weg: Stuk): Stuk[] {
   return uit
 }
 
-const recht = (rot: number) => Math.abs(Math.sin(rot)) < 1e-3
-
 /**
- * Welke delen van de linker- en rechterzijde van de ren krijgen gaas?
- * Staat het nachthok er recht tegenaan, dan sluit de wand van het nachthok dat stuk af. Waarden zijn z ten opzichte van de ren.
+ * Welke delen van de ren krijgen gaas? Staat het nachthok tegen de ren, dan sluit de wand van het nachthok dat stuk af.
+ * Staat het in de ren, of is het niet te zien (stap Ren), dan krijgt de ren rondom gaas.
  */
-export function renZijden(lijst: Onderdeel[]): { links: Stuk[]; rechts: Stuk[] } {
-  const hok = lijst.find((o) => o.id === 'nachthok')
-  const ren = lijst.find((o) => o.id === 'ren')
-  if (!hok || !ren) return { links: [], rechts: [] }
-  const vol: Stuk[] = [[-ren.maat.d / 2, ren.maat.d / 2]]
-  if (Math.abs(ren.stand.rot) > 1e-3 || !recht(hok.stand.rot)) return { links: vol, rechts: vol }
-  const half = halveMaat(hok.maat, hok.stand.rot)
-  const hokZ: Stuk = [hok.stand.z - half.z - ren.stand.z, hok.stand.z + half.z - ren.stand.z]
-  const tegenLinks = Math.abs(hok.stand.x + half.x - (ren.stand.x - ren.maat.w / 2)) < 0.03
-  const tegenRechts = Math.abs(hok.stand.x - half.x - (ren.stand.x + ren.maat.w / 2)) < 0.03
-  return { links: tegenLinks ? zonder(vol, hokZ) : vol, rechts: tegenRechts ? zonder(vol, hokZ) : vol }
+export function renZijden(config: Configuration, metNachthok = true): RenZijden {
+  const m = maten(config)
+  const z: Stuk = [-m.rd / 2, m.rd / 2]
+  const x: Stuk = [-m.rw / 2, m.rw / 2]
+  const vol: RenZijden = { links: [z], rechts: [z], achter: [x], voor: [x] }
+  if (!metNachthok) return vol
+  const plan = planLayout(config)
+  if (plan.placement.mode === 'binnen') return vol
+  const c = plan.coop
+  const { side } = plan.placement
+  const gat: Stuk = side === 'links' || side === 'rechts' ? [c.z / 1000, (c.z + c.d) / 1000] : [c.x / 1000, (c.x + c.w) / 1000]
+  return { ...vol, [side]: zonder(vol[side], gat) }
 }
 
 // ---------- Slepen ----------
 
-/** Raster van 25 cm, zoals bij Jorn. */
+/** Raster voor de inrichting. */
 export function opRaster(v: number, stap = 0.25): number {
   return Math.round(v / stap) * stap
-}
-
-/**
- * Magnetisch aansluiten (Jorn): komt een nachthok of ren binnen 16 cm van een rand of het midden van de ander, dan klikt hij vast.
- * Uitgebreid met het gelijk leggen van de achter- of voorkant, zoals in de standaardopstelling.
- */
-export function magneetSnap(id: string, pos: { x: number; z: number }, lijst: Onderdeel[], drempel = 0.16): { x: number; z: number } {
-  const zelf = lijst.find((o) => o.id === id)
-  if (!zelf) return pos
-  const h = halveMaat(zelf.maat, zelf.stand.rot)
-  let { x, z } = pos
-  for (const ander of lijst) {
-    if (ander.id === id || ander.inNachthok) continue
-    const a = halveMaat(ander.maat, ander.stand.rot)
-    const ax = ander.stand.x
-    const az = ander.stand.z
-    if (Math.abs(z - az) < a.z + h.z + drempel) {
-      for (const doel of [ax, ax + a.x + h.x, ax - a.x - h.x]) {
-        if (Math.abs(x - doel) < drempel) x = doel
-      }
-    }
-    if (Math.abs(x - ax) < a.x + h.x + drempel) {
-      for (const doel of [az, az + a.z + h.z, az - a.z - h.z, az - a.z + h.z, az + a.z - h.z]) {
-        if (Math.abs(z - doel) < drempel) z = doel
-      }
-    }
-  }
-  return { x, z }
-}
-
-/** Een maat uit de studio (in meters) naar de dichtstbijzijnde toegestane maat van het model (in mm). */
-export function naarToegestaneMaat(meters: number, range: Range): number {
-  const mm = meters * 1000
-  const stap = Math.round((mm - range.min) / range.step)
-  return Math.min(range.max, Math.max(range.min, range.min + stap * range.step))
-}
-
-/** Nieuwe maten na het schalen van het nachthok of de ren in de studio. Geeft null als er niets verandert. */
-export function maatNaSchalen(config: Configuration, id: string, schaal: { x: number; y: number; z: number }): Configuration | null {
-  const model = findModel(config.model_id)
-  if (!model) return null
-  const m = maten(config)
-  const next = structuredClone(config)
-  if (id === 'nachthok') {
-    next.dimensions.coop = {
-      w: naarToegestaneMaat(m.cw * schaal.x, model.coop.w),
-      d: naarToegestaneMaat(m.cd * schaal.z, model.coop.d),
-      h: naarToegestaneMaat(m.ch * schaal.y, model.coop.h),
-    }
-  } else if (id === 'ren') {
-    next.dimensions.run = { w: naarToegestaneMaat(m.rw * schaal.x, model.run.w), d: naarToegestaneMaat(m.rd * schaal.z, model.run.d) }
-  } else {
-    return null
-  }
-  return JSON.stringify(next.dimensions) === JSON.stringify(config.dimensions) ? null : next
 }
 
 // ---------- Onderdelen toevoegen, dupliceren en verwijderen ----------

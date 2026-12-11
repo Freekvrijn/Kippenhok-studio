@@ -45,12 +45,12 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 
 | Map | Inhoud |
 | --- | --- |
-| `src/core` | Configuratieschema, regelmotor en prijsmotor. Puur TypeScript, met 18 golden cases. |
+| `src/core` | Configuratieschema, regelmotor, prijsmotor en de plek van het nachthok (`placement.ts`). Puur TypeScript, met 18 golden cases. |
 | `src/customer` | Schermen voor de klant: start, advies-chat, configurator, aanvraag en offertepagina |
 | `src/backoffice` | Schermen voor medewerker en beheerder |
 | `src/ai` | AI-laag: interface `LLMProvider`, de tools uit bijlage D, de demo-AI en de controle op getallen |
 | `src/ui` | Gedeelde onderdelen en design tokens |
-| `src/three` | 3D-studio met three.js, gebaseerd op het prototype van Jorn. Rekenwerk in `opstelling.ts`, modellen in `bouw.ts`, de motor in `HokStudio.ts` |
+| `src/three` | 3D-studio met three.js, gebaseerd op het prototype van Jorn. Je bouwt stap voor stap: per stap is alleen het onderdeel van die stap te slepen. Rekenwerk in `opstelling.ts`, modellen in `bouw.ts`, de motor in `HokStudio.ts` |
 | `src/app` | Rollen en opslag van de demo (Zustand, alles met het voorvoegsel `hokstudio:`) |
 | `docs` | PRD, besluiten (ADR) en status |
 

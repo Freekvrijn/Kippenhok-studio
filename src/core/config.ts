@@ -1,4 +1,5 @@
 import { catalog as defaultCatalog } from './data'
+import { planLayout } from './placement'
 import type { Catalog, Configuration, Model } from './types'
 
 export function findModel(modelId: string, catalog: Catalog = defaultCatalog): Model | undefined {
@@ -47,10 +48,10 @@ export function isCustomSize(config: Configuration, model: Model): boolean {
   return w !== model.coop.w.standard || d !== model.coop.d.standard || h !== model.coop.h.standard
 }
 
-/** Buitenmaat van het hele ontwerp in mm: nachthok en ren naast elkaar, zoals in de 2D-schets. */
+/** Buitenmaat van het hele ontwerp in mm, met het nachthok op zijn plek. Staat het in de ren, dan is het de maat van de ren. */
 export function footprint(config: Configuration): { w: number; d: number } {
-  const { coop, run } = config.dimensions
-  return { w: coop.w + run.w, d: Math.max(coop.d, run.d) }
+  const { bounds } = planLayout(config)
+  return { w: bounds.w, d: bounds.d }
 }
 
 /** Past een buitenmaat in een ruimte? Gedraaid mag ook. */

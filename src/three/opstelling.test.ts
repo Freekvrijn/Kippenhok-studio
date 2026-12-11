@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { defaultConfiguration, priceConfiguration } from '../core'
+import { defaultConfiguration, priceConfiguration, type Configuration, type Placement } from '../core'
 import {
   binnenNachthok,
+  dakMaten,
   dupliceer,
+  halveMaat,
+  heeftEigenPlekken,
+  kanSlepen,
   kanToevoegen,
   maakOnderdelen,
-  maatNaSchalen,
-  magneetSnap,
   maten,
-  naarToegestaneMaat,
   renZijden,
   verwijder,
   voegToe,
@@ -17,17 +18,34 @@ import {
 } from './opstelling'
 
 const STARTER = defaultConfiguration('DEMO-STARTER', 4)
+const met = (placement: Placement): Configuration => ({ ...STARTER, placement })
 
 describe('opstelling van de 3D-studio', () => {
-  it('zet nachthok en ren naast elkaar, net als de plattegrond', () => {
+  it('zet nachthok en ren naast elkaar, net als de plattegrond, met de ren in het midden', () => {
     const lijst = maakOnderdelen(STARTER)
     const hok = lijst.find((o) => o.id === 'nachthok')!
     const ren = lijst.find((o) => o.id === 'ren')!
+    expect(ren.stand).toEqual({ x: 0, y: 0, z: 0, rot: 0 })
     expect(hok.stand.x + hok.maat.w / 2).toBeCloseTo(ren.stand.x - ren.maat.w / 2)
     // Achterkanten gelijk.
     expect(hok.stand.z - hok.maat.d / 2).toBeCloseTo(ren.stand.z - ren.maat.d / 2)
+    expect(hok.spiegel).toBe(false)
   })
 
+  it('draait of spiegelt het nachthok, zodat de kipdeur naar de ren wijst', () => {
+    const m = maten(STARTER)
+    // Rechts: gespiegeld, niet gedraaid.
+    const rechts = maakOnderdelen(met({ mode: 'langs', side: 'rechts', offset: 0 })).find((o) => o.id === 'nachthok')!
+    expect(rechts.spiegel).toBe(true)
+    expect(rechts.stand.rot).toBe(0)
+    expect(rechts.stand.x - m.cw / 2).toBeCloseTo(m.rw / 2)
+    // Achter: een kwartslag gedraaid. Van bovenaf loopt de diepte van het nachthok dan langs de ren.
+    const achter = maakOnderdelen(met({ mode: 'langs', side: 'achter', offset: 0 })).find((o) => o.id === 'nachthok')!
+    const half = halveMaat(achter.maat, achter.stand.rot)
+    expect(half.x).toBeCloseTo(m.cd / 2)
+    expect(achter.stand.z + half.z).toBeCloseTo(-m.rd / 2)
+    expect(achter.stand.x - half.x).toBeCloseTo(-m.rw / 2)
+  })
   it('tekent precies zoveel nestkasten, zitstokken en extra’s als in het ontwerp staan', () => {
     const config = { ...STARTER, parts: { nest_boxes: 3, perches: 2 }, extras: ['DEMO-AUTO'] }
     const lijst = maakOnderdelen(config)
@@ -48,31 +66,57 @@ describe('opstelling van de 3D-studio', () => {
     expect(gedraaid.x + nest.maat.d / 2).toBeCloseTo(m.cw / 2 - WAND)
   })
 
-  it('laat de zijkant van de ren open waar het nachthok ertegen staat', () => {
-    const lijst = maakOnderdelen(STARTER)
+  it('laat de kant van de ren open waar het nachthok ertegen staat', () => {
     const m = maten(STARTER)
-    const zijden = renZijden(lijst)
+    const zijden = renZijden(STARTER)
     // Starter: nachthok 0,8 m diep, ren 3 m diep. Alleen de 2,2 m achter het nachthok krijgt gaas.
     expect(zijden.rechts).toEqual([[-m.rd / 2, m.rd / 2]])
+    expect(zijden.achter).toEqual([[-m.rw / 2, m.rw / 2]])
     expect(zijden.links).toHaveLength(1)
     const [a, b] = zijden.links[0]!
     expect(b - a).toBeCloseTo(m.rd - m.cd)
 
-    // Staat het nachthok los, dan krijgt de ren aan beide kanten gaas.
-    const los = renZijden(maakOnderdelen(STARTER, { nachthok: { x: -5, y: 0, z: 0, rot: 0 } }))
-    expect(los.links).toEqual([[-m.rd / 2, m.rd / 2]])
+    // Achter de ren, 0,5 m van de linkerkant: gaas links van het nachthok en rechts ervan.
+    const achter = renZijden(met({ mode: 'langs', side: 'achter', offset: 500 }))
+    expect(achter.links).toEqual([[-m.rd / 2, m.rd / 2]])
+    expect(achter.achter).toHaveLength(2)
+    expect(achter.achter[0]![1] - achter.achter[0]![0]).toBeCloseTo(0.5)
+    expect(achter.achter[1]![1] - achter.achter[1]![0]).toBeCloseTo(m.rw - 0.5 - m.cd)
   })
 
-  it('klikt een verschoven nachthok magnetisch tegen de ren (Jorn)', () => {
-    const lijst = maakOnderdelen(STARTER)
-    const hok = lijst.find((o) => o.id === 'nachthok')!
-    const ren = lijst.find((o) => o.id === 'ren')!
-    const doelX = ren.stand.x - ren.maat.w / 2 - hok.maat.w / 2
-    const pos = magneetSnap('nachthok', { x: doelX - 0.1, z: hok.stand.z + 0.05 }, lijst)
-    expect(pos.x).toBeCloseTo(doelX)
-    expect(pos.z).toBeCloseTo(hok.stand.z)
-    // Te ver weg: niets.
-    expect(magneetSnap('nachthok', { x: doelX - 1, z: 4 }, lijst)).toEqual({ x: doelX - 1, z: 4 })
+  it('geeft de ren rondom gaas als het nachthok erin staat of niet te zien is', () => {
+    const m = maten(STARTER)
+    const vol = { links: [[-m.rd / 2, m.rd / 2]], rechts: [[-m.rd / 2, m.rd / 2]], achter: [[-m.rw / 2, m.rw / 2]], voor: [[-m.rw / 2, m.rw / 2]] }
+    expect(renZijden(STARTER, false)).toEqual(vol)
+    const binnen = met({ mode: 'binnen', side: 'links', offset: 0 })
+    expect(renZijden(binnen)).toEqual(vol)
+    // In de ren is de ren hoger dan de nok van het dak, anders steekt het dak door het gaas.
+    expect(maten(binnen).renHoogte).toBeGreaterThan(dakMaten(m.cw, m.ch, false).nok)
+    expect(maten(STARTER).renHoogte).toBeCloseTo(VLOER_BOVEN + m.ch)
+  })
+})
+
+describe('per stap kun je alleen bij het onderdeel van die stap', () => {
+  const lijst = maakOnderdelen({ ...STARTER, extras: ['DEMO-SLOT'] })
+  const sleepbaar = (bewerkbaar: Parameters<typeof kanSlepen>[1]) => lijst.filter((o) => kanSlepen(o, bewerkbaar)).map((o) => o.id)
+
+  it('in de stap Nachthok alleen het nachthok, nooit de ren', () => {
+    expect(sleepbaar('nachthok')).toEqual(['nachthok'])
+  })
+
+  it('bij de inrichting alleen nestkasten en zitstokken', () => {
+    expect(sleepbaar('inrichting')).toEqual(['nestkast-0', 'nestkast-1', 'zitstok-0'])
+  })
+
+  it('in de andere stappen niets', () => {
+    expect(sleepbaar('niets')).toEqual([])
+  })
+
+  it('een oude opstelling met nachthok of ren telt niet meer mee', () => {
+    const oud = { nachthok: { x: 5, y: 0, z: 5, rot: 1 }, ren: { x: -5, y: 0, z: 0, rot: 0 } }
+    expect(maakOnderdelen(STARTER, oud)).toEqual(maakOnderdelen(STARTER))
+    expect(heeftEigenPlekken(oud)).toBe(false)
+    expect(heeftEigenPlekken({ 'nestkast-0': { x: 0, y: 0, z: 0, rot: 0 } })).toBe(true)
   })
 })
 
@@ -124,23 +168,5 @@ describe('onderdelen uit de bibliotheek', () => {
     const w = dupliceer(STARTER, {}, nest)!
     expect(w.config.parts.nest_boxes).toBe(STARTER.parts.nest_boxes + 1)
     expect(w.opstelling[w.id!]!.x).toBeGreaterThan(nest.stand.x)
-  })
-})
-
-describe('schalen in de studio', () => {
-  it('rondt af op de toegestane maten van het model', () => {
-    const range = { min: 900, max: 1500, step: 100, standard: 1200 }
-    expect(naarToegestaneMaat(1.26, range)).toBe(1300)
-    expect(naarToegestaneMaat(0.2, range)).toBe(900)
-    expect(naarToegestaneMaat(9, range)).toBe(1500)
-  })
-
-  it('past alleen de maten van het ontwerp aan', () => {
-    const nieuw = maatNaSchalen(STARTER, 'nachthok', { x: 1.25, y: 1, z: 1 })!
-    expect(nieuw.dimensions.coop).toEqual({ w: 1500, d: 800, h: 900 })
-    expect(nieuw.dimensions.run).toEqual(STARTER.dimensions.run)
-    // Kleiner dan een stap: geen wijziging.
-    expect(maatNaSchalen(STARTER, 'nachthok', { x: 1.02, y: 1, z: 1 })).toBeNull()
-    expect(maatNaSchalen(STARTER, 'nestkast-0', { x: 2, y: 2, z: 2 })).toBeNull()
   })
 })
