@@ -5,29 +5,22 @@ import { usePageTitle } from '../app/usePageTitle'
 import {
   applyFix,
   catalog,
-  coopPlacement,
   defaultConfiguration,
   findModel,
-  fitsInsideRun,
   formatEuro,
   formatMeters,
-  PLACEMENT_SIDES,
-  PLACEMENT_STEP,
-  placementRange,
   priceConfiguration,
   priceList,
-  RUN_CLEARANCE,
   validateConfiguration,
   type Configuration,
   type Fix,
-  type Placement,
   type Range,
 } from '../core'
 import { meldingenSamenvatting, Meldingen } from '../ui/Meldingen'
 import { OntwerpSamenvatting } from '../ui/OntwerpSamenvatting'
 import { PrijsPaneel } from '../ui/Prijs'
 import { Weergave, type Stapweergave } from '../ui/Weergave'
-import { MESH_LABELS, ROOF_LABELS, SIDE_LABELS, componentName, offsetText, placementText } from '../ui/labels'
+import { MESH_LABELS, ROOF_LABELS, componentName } from '../ui/labels'
 
 /**
  * Je bouwt het hok in vaste volgorde: eerst de ren (die staat altijd in het midden), dan het nachthok en zijn plek,
@@ -78,7 +71,7 @@ function Keuzes<T extends string>({
   legend: string
   name: string
   value: T
-  items: { value: T; label: string; uitleg?: string; disabled?: boolean }[]
+  items: { value: T; label: string; uitleg?: string }[]
   onChange: (value: T) => void
 }) {
   return (
@@ -88,14 +81,13 @@ function Keuzes<T extends string>({
         {items.map((item) => (
           <label
             key={item.value}
-            className="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted"
+            className="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
           >
             <input
               type="radio"
               name={name}
               value={item.value}
               checked={value === item.value}
-              disabled={item.disabled}
               onChange={() => onChange(item.value)}
               className="mt-1 accent-[var(--color-accent)]"
             />
@@ -136,98 +128,6 @@ function Aantal({ id, label, value, onChange, hint }: { id: string; label: strin
         </button>
       </div>
     </Veld>
-  )
-}
-
-/**
- * Plek van het nachthok: naast de ren of erin, tegen welke kant, en hoe ver verschoven.
- * Dezelfde keuze als slepen in de 3D-studio, maar ook met toetsenbord en op een telefoon.
- */
-function PlekKeuze({ design, onChange }: { design: Configuration; onChange: (placement: Placement) => void }) {
-  const plek = coopPlacement(design)
-  const binnenKan = PLACEMENT_SIDES.filter((side) => fitsInsideRun(design, side))
-  const range = placementRange(design, plek.mode, plek.side)
-  const zijwaarts = plek.side === 'links' || plek.side === 'rechts'
-  // Een andere keuze kan een verschuiving geven die niet meer past. coopPlacement rondt die af naar een toegestane plek.
-  const zet = (wijziging: Partial<Placement>) => onChange(coopPlacement({ ...design, placement: { ...plek, ...wijziging } }))
-  const pastNietMeer = design.placement?.mode === 'binnen' && plek.mode === 'langs'
-
-  return (
-    <fieldset className="space-y-4">
-      <legend className="font-semibold">Plek van het nachthok</legend>
-      <p className="text-sm text-muted">De ren staat in het midden. De kipdeur wijst altijd naar de ren. De plek verandert de prijs niet.</p>
-      <Keuzes
-        legend="Naast of in de ren"
-        name="plek-modus"
-        value={plek.mode}
-        onChange={(mode) => zet(mode === 'binnen' && !binnenKan.includes(plek.side) ? { mode, side: binnenKan[0] } : { mode })}
-        items={[
-          { value: 'langs', label: 'Naast de ren', uitleg: 'Tegen de buitenkant van de ren.' },
-          {
-            value: 'binnen',
-            label: 'In de ren',
-            disabled: binnenKan.length === 0,
-            uitleg:
-              binnenKan.length === 0
-                ? `Past niet: de ren is te klein. Voor de kipdeur moet ${formatMeters(RUN_CLEARANCE)} vrij blijven voor de loopplank.`
-                : 'De ren wordt dan hoger dan het dak van het nachthok.',
-          },
-        ]}
-      />
-      <fieldset className="space-y-2">
-        <legend className="font-semibold">{plek.mode === 'binnen' ? 'Tegen welke kant, binnen in de ren?' : 'Aan welke kant van de ren?'}</legend>
-        <div className="grid grid-cols-4 gap-1">
-          {PLACEMENT_SIDES.map((side) => {
-            const kan = plek.mode === 'langs' || binnenKan.includes(side)
-            return (
-              <label
-                key={side}
-                title={kan ? undefined : 'Past hier niet in de ren'}
-                className="flex min-h-11 cursor-pointer items-center justify-center rounded-control border border-line bg-surface px-2 text-sm font-semibold has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:disabled]:cursor-not-allowed has-[:disabled]:text-muted has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus)]"
-              >
-                <input
-                  type="radio"
-                  name="plek-kant"
-                  value={side}
-                  checked={plek.side === side}
-                  disabled={!kan}
-                  onChange={() => zet({ side })}
-                  className="sr-only"
-                />
-                {SIDE_LABELS[side]}
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
-      {range.max > range.min ? (
-        <div className="space-y-1">
-          <label htmlFor="plek-verschuiving" className="block font-semibold">
-            Verschuiven langs de ren
-          </label>
-          <input
-            id="plek-verschuiving"
-            type="range"
-            min={range.min}
-            max={range.max}
-            step={PLACEMENT_STEP}
-            value={plek.offset}
-            aria-valuetext={offsetText(design, plek)}
-            onChange={(e) => zet({ offset: Number(e.target.value) })}
-            className="w-full accent-[var(--color-accent)]"
-          />
-          <p className="flex justify-between text-xs text-muted" aria-hidden="true">
-            <span>{zijwaarts ? 'Achter' : 'Links'}</span>
-            <span>{zijwaarts ? 'Voor' : 'Rechts'}</span>
-          </p>
-        </div>
-      ) : null}
-      <p className="text-sm">
-        <span className="text-muted">Nu: </span>
-        <span className="font-semibold">{placementText(design)}</span>
-      </p>
-      {pastNietMeer ? <p className="text-sm">Het nachthok past niet meer in de ren. Het staat nu naast de ren.</p> : null}
-    </fieldset>
   )
 }
 
@@ -412,7 +312,6 @@ export function ConfiguratorPage() {
 
             {stap === 2 ? (
               <>
-                <p className="text-sm text-muted">De ren staat in het midden. In de volgende stap zet je het nachthok ertegen of erin.</p>
                 <fieldset className="space-y-3">
                   <legend className="font-semibold">Maten van de ren</legend>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -446,7 +345,6 @@ export function ConfiguratorPage() {
                     {maatVeld('nachthok-hoogte', 'Hoogte', model.coop.h, design.dimensions.coop.h, (d, v) => (d.dimensions.coop.h = v))}
                   </div>
                 </fieldset>
-                <PlekKeuze design={design} onChange={(placement) => update((d) => void (d.placement = placement))} />
               </>
             ) : null}
 

@@ -59,9 +59,6 @@ export function deliveryText(config: Configuration): string {
   return 'Bezorgen, regio nog niet gekozen'
 }
 
-/** Korte namen voor de knoppen per kant. */
-export const SIDE_LABELS: Record<PlacementSide, string> = { links: 'Links', rechts: 'Rechts', achter: 'Achter', voor: 'Voor' }
-
 const NEXT_TO: Record<PlacementSide, string> = {
   links: 'Links naast de ren',
   rechts: 'Rechts naast de ren',
@@ -77,7 +74,7 @@ const INSIDE: Record<PlacementSide, string> = {
 }
 
 /** Hoe ver het nachthok langs de ren is geschoven, in woorden. */
-export function offsetText(config: Configuration, placement: Placement): string {
+function offsetText(config: Configuration, placement: Placement): string {
   const sideways = placement.side === 'links' || placement.side === 'rechts'
   const [start, end] = sideways ? ['achter', 'voor'] : ['linker', 'rechter']
   const { offset } = placement

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../App'
@@ -114,7 +114,6 @@ describe('configurator', () => {
     expect(screen.getByText(/Je browser kan geen 3D tonen/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Schets van je hok van bovenaf/ })).toBeInTheDocument()
     expect(screen.getByTestId('prijs-totaal')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Binnenkant' })).toBeDisabled()
   })
 
   it('heeft zeven stappen in vaste volgorde en de stap staat in het adres', async () => {
@@ -285,59 +284,15 @@ describe('Hok-Studio: de 3D-studio en de stappen werken op hetzelfde ontwerp', (
 })
 
 describe('stap Nachthok: de plek van het nachthok', () => {
-  it('kies je met knoppen per kant, de prijs verandert niet en ongedaan maken werkt', async () => {
-    const user = userEvent.setup()
-    const config = defaultConfiguration('DEMO-STARTER', 4)
+  it('heeft geen knoppen voor de plek: je sleept het nachthok in 3D, en de plattegrond volgt', () => {
+    const config = { ...defaultConfiguration('DEMO-STARTER', 4), placement: { mode: 'langs' as const, side: 'achter' as const, offset: 600 } }
     useStudioStore.getState().setDesign(config, 'configurator')
     openPagina('/samenstellen?stap=3')
-    const prijsVoor = screen.getByTestId('prijs-totaal').textContent
-    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
-    expect(screen.getByText('Links naast de ren, achterkanten gelijk')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('radio', { name: 'Achter' }))
-    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'langs', side: 'achter', offset: 0 })
-    expect(screen.getByText('Achter de ren, linkerkanten gelijk')).toBeInTheDocument()
-    expect(screen.getByTestId('prijs-totaal').textContent).toBe(prijsVoor)
-    // De plattegrond tekent dezelfde plek, met de nieuwe buitenmaat.
-    expect(screen.getByRole('img', { name: /achter de ren, linkerkanten gelijk\. Samen 2 × 4,2 m\./ })).toBeInTheDocument()
-
-    await user.keyboard('{Control>}z{/Control}')
-    expect(useStudioStore.getState().design?.placement).toBeUndefined()
-    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
-  })
-
-  it('kan het nachthok in de ren zetten en verschuiven langs de kant', async () => {
-    const user = userEvent.setup()
-    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-STARTER', 4), 'configurator')
-    openPagina('/samenstellen?stap=3')
-    await user.click(screen.getByRole('radio', { name: /^In de ren/ }))
-    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'binnen', side: 'links', offset: 0 })
-    expect(screen.getByRole('radio', { name: 'Links' })).toBeChecked()
-
-    const schuif = screen.getByRole('slider', { name: 'Verschuiven langs de ren' })
-    expect(schuif).toHaveAttribute('max', '2200')
-    fireEvent.change(schuif, { target: { value: '1000' } })
-    expect(useStudioStore.getState().design?.placement).toEqual({ mode: 'binnen', side: 'links', offset: 1000 })
-    expect(screen.getByText('In de ren, tegen de linkerkant, 1 m van de achterkant')).toBeInTheDocument()
-    expect(schuif).toHaveAttribute('aria-valuetext', '1 m van de achterkant')
-  })
-
-  it('"In de ren" kan niet als de ren te klein is, en zegt waarom', () => {
-    const config = defaultConfiguration('DEMO-STARTER', 4)
-    useStudioStore.getState().setDesign({ ...config, dimensions: { ...config.dimensions, run: { w: 1000, d: 1000 } } }, 'configurator')
-    openPagina('/samenstellen?stap=3')
-    expect(screen.getByRole('radio', { name: /^In de ren/ })).toBeDisabled()
-    expect(screen.getByText(/Past niet: de ren is te klein\. Voor de kipdeur moet 0,6 m vrij blijven voor de loopplank\./)).toBeInTheDocument()
-  })
-
-  it('wordt de ren te klein, dan staat het nachthok weer naast de ren en dat staat erbij', () => {
-    const config = defaultConfiguration('DEMO-STARTER', 4)
-    useStudioStore
-      .getState()
-      .setDesign({ ...config, dimensions: { ...config.dimensions, run: { w: 1500, d: 3000 } }, placement: { mode: 'binnen', side: 'links', offset: 0 } }, 'configurator')
-    openPagina('/samenstellen?stap=3')
-    expect(screen.getByText('Links naast de ren, achterkanten gelijk')).toBeInTheDocument()
-    expect(screen.getByText('Het nachthok past niet meer in de ren. Het staat nu naast de ren.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Breedte')).toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Links' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /^In de ren/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /achter de ren, 0,6 m van de linkerkant\. Samen 2 × 4,2 m\./ })).toBeInTheDocument()
   })
 
   it('de aanvraag en de offertepagina tonen dezelfde plek en buitenmaat', async () => {

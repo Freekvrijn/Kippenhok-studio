@@ -21,14 +21,12 @@ export interface Studio3DProps {
 const CAMERA: { stand: Camerastand | 'begin'; label: string }[] = [
   { stand: 'begin', label: 'Beginstand' },
   { stand: 'boven', label: 'Boven' },
-  { stand: 'voor', label: 'Voor' },
-  { stand: 'zij', label: 'Zij' },
 ]
 
 const UITLEG: Record<Bewerkbaar, string> = {
   niets: 'Sleep om te draaien, scroll om te zoomen.',
-  nachthok: 'Sleep het nachthok langs de ren of erin. Sleep de achtergrond om te draaien.',
-  inrichting: 'Sleep een nestkast of zitstok. Sleep de achtergrond om te draaien, scroll om te zoomen.',
+  nachthok: 'Sleep het nachthok langs de ren of erin.',
+  inrichting: 'Sleep een nestkast of zitstok.',
 }
 
 const knop = 'rounded-[0.375rem] border border-line bg-surface/95 px-2 py-1 text-xs font-semibold text-ink shadow-sm'

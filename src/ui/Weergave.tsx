@@ -11,7 +11,6 @@ import {
   verwijder,
   voegToe,
   type Bewerkbaar,
-  type Onderdeel,
   type Opstelling,
   type Stand,
   type Wijziging,
@@ -43,7 +42,7 @@ class TerugvalBijFout extends Component<{ fallback: ReactNode; children: ReactNo
   }
 }
 
-type Modus = '3d' | 'binnen' | '2d'
+type Modus = '3d' | '2d'
 
 /** Koppeling tussen de studio en het ontwerp in de configurator. */
 export interface StudioKoppeling {
@@ -60,22 +59,11 @@ export interface StudioKoppeling {
 
 const GRADEN_15 = Math.PI / 12
 
-function omschrijving(o: Onderdeel, config: Configuration): string {
-  if (o.soort === 'nestkast') return `van ${config.parts.nest_boxes}, voor 3 kippen`
-  return `van ${config.parts.perches}, 100 cm`
-}
-
 /** Wat de weergave in een stap laat zien en wat je er mag slepen. */
 export interface Stapweergave {
   /** Stap Ren: alleen de ren, zonder nachthok. */
   alleenRen?: boolean
   bewerkbaar?: Bewerkbaar
-}
-
-const ONDERSCHRIFT: Record<Bewerkbaar, string> = {
-  niets: 'Hier kun je alleen kijken. Elke stap heeft zijn eigen onderdeel om te slepen.',
-  nachthok: 'Je kunt alleen het nachthok slepen: langs de ren of erin. De ren blijft in het midden. Of kies de plek met de knoppen bij de stap.',
-  inrichting: 'Binnenkant: de voorwand en het dak zijn weggelaten. Je kunt alleen nestkasten en zitstokken slepen.',
 }
 
 /**
@@ -87,10 +75,9 @@ const ONDERSCHRIFT: Record<Bewerkbaar, string> = {
 export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niets' }: { config: Configuration; studio: StudioKoppeling } & Stapweergave) {
   const binnen = bewerkbaar === 'inrichting'
   const [webgl] = useState(hasWebGL)
-  const [modus, setModus] = useState<Modus>(webgl ? (binnen ? 'binnen' : '3d') : '2d')
+  const [modus, setModus] = useState<Modus>(webgl ? '3d' : '2d')
   const [gekozen, setGekozen] = useState<string | null>(null)
   const [groot, setGroot] = useState(false)
-  const [vastklikken, setVastklikken] = useState(true)
   const toon3D = webgl && modus !== '2d'
   const { opstelling } = studio
 
@@ -99,12 +86,6 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
   const gekozenOnderdeel = toon3D ? (onderdelen.find((o) => o.id === gekozen && kanSlepen(o, bewerkbaar)) ?? null) : null
   // De balk onder de weergave is er alleen voor de inrichting. Het nachthok plaats je met de knoppen bij de stap.
   const keuze = gekozenOnderdeel?.inNachthok ? gekozenOnderdeel : null
-
-  // Wisselt de stap, dan volgt de 3D-weergave mee. Heeft iemand zelf de plattegrond gekozen, dan blijft die staan.
-  useEffect(() => {
-    if (!webgl) return
-    setModus((huidig) => (huidig === '2d' ? huidig : binnen ? 'binnen' : '3d'))
-  }, [binnen, alleenRen, webgl])
 
   // Grote weergave: de pagina scrolt niet mee.
   useEffect(() => {
@@ -124,8 +105,6 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
 
   function toevoegen(wat: string, stand?: Stand | null) {
     pasToe(voegToe(config, opstelling, wat, stand ?? undefined))
-    // De inrichting staat in het nachthok. Kijk dan naar binnen, anders zie je niets gebeuren.
-    if ((wat === 'nestkast' || wat === 'zitstok') && modus === '3d') setModus('binnen')
   }
 
   function verwijderen() {
@@ -199,7 +178,6 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Weergave kiezen" className="inline-flex rounded-control border border-line bg-surface p-0.5">
           {knop('3d', '3D', !webgl)}
-          {knop('binnen', 'Binnenkant', !webgl || alleenRen)}
           {knop('2d', 'Plattegrond')}
         </div>
         {groot ? (
@@ -230,12 +208,12 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
               <Studio3D
                 config={config}
                 onderdelen={onderdelen}
-                binnen={modus === 'binnen' && !alleenRen}
+                binnen={binnen}
                 alleenRen={alleenRen}
                 bewerkbaar={bewerkbaar}
                 gekozen={gekozenOnderdeel?.id ?? null}
-                vastklikken={vastklikken}
-                label={`${modus === 'binnen' ? 'Binnenkant van het nachthok in 3D, zonder voorwand en dak' : alleenRen ? '3D-weergave van de ren' : '3D-weergave van je hok'}. ${beschrijving}`}
+                vastklikken
+                label={`${binnen ? 'Binnenkant van het nachthok in 3D, zonder voorwand en dak' : alleenRen ? '3D-weergave van de ren' : '3D-weergave van je hok'}. ${beschrijving}`}
                 onKies={setGekozen}
                 onVerplaats={verplaats}
                 onPlaats={plaats}
@@ -250,20 +228,13 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
 
       {keuze ? (
         <div className="flex flex-wrap items-center gap-2 rounded-control border border-accent bg-accent-soft p-2" aria-label="Gekozen onderdeel" role="group">
-          <p className="mr-auto text-sm">
-            <span className="font-semibold">{keuze.naam}</span> <span className="text-muted">{omschrijving(keuze, config)}</span>
-          </p>
+          <p className="mr-auto text-sm font-semibold">{keuze.naam}</p>
           <button type="button" className={klein} aria-label="15 graden linksom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot + GRADEN_15 })}>
             <span aria-hidden="true" className="text-lg leading-none">↺</span>
           </button>
           <button type="button" className={klein} aria-label="15 graden rechtsom draaien" onClick={() => verplaats(keuze.id, { ...keuze.stand, rot: keuze.stand.rot - GRADEN_15 })}>
             <span aria-hidden="true" className="text-lg leading-none">↻</span>
           </button>
-          {keuze.dupliceerbaar ? (
-            <button type="button" className={klein} title="Dupliceren (Ctrl+D)" onClick={dupliceren}>
-              Dupliceren
-            </button>
-          ) : null}
           <button type="button" className={klein} title="Verwijderen (Delete)" onClick={verwijderen}>
             Verwijderen
           </button>
@@ -300,34 +271,15 @@ export function Weergave({ config, studio, alleenRen = false, bewerkbaar = 'niet
               )
             })}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="text-xs text-muted">
-              {toon3D ? 'Klik of sleep naar het hok. ' : 'Klik om toe te voegen. '}Alleen onderdelen uit de prijslijst, dus de prijs rekent meteen mee.
-            </p>
-            {toon3D ? (
-              <div className="flex items-center gap-3 text-xs">
-                <label className="flex cursor-pointer items-center gap-1.5">
-                  <input type="checkbox" checked={vastklikken} onChange={(e) => setVastklikken(e.target.checked)} className="accent-[var(--color-accent)]" />
-                  Vastklikken op raster
-                </label>
-                {heeftEigenPlekken(opstelling) ? (
-                  <button type="button" className="font-semibold text-accent underline" onClick={() => studio.wijzig(config, {})}>
-                    Standaardopstelling
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          {heeftEigenPlekken(opstelling) ? (
+            <button type="button" className="text-xs font-semibold text-accent underline" onClick={() => studio.wijzig(config, {})}>
+              Standaardopstelling
+            </button>
+          ) : null}
         </div>
       ) : null}
 
       {!webgl ? <p className="text-sm">Je browser kan geen 3D tonen. Je ziet de plattegrond. Prijs en aanvragen werken gewoon.</p> : null}
-      <figcaption className={groot ? 'sr-only' : 'sr-only text-sm text-muted lg:not-sr-only'}>
-        {beschrijving}{' '}
-        {toon3D
-          ? `${alleenRen ? 'In deze stap zie je alleen de ren. ' : ''}${ONDERSCHRIFT[bewerkbaar]} De pootjes, de loopplank en de hoogte van de ren zijn een aanname.`
-          : 'Wit vierkant: nestkast. Oranje streep: zitstok.'}
-      </figcaption>
     </figure>
   )
 }
