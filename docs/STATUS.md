@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 11 december 2026, na ronde 3 en de 3D-studio van Jorn.
+Laatst bijgewerkt: 11 december 2026, na de 3D-studio van Jorn. Volgende stap: stap voor stap bouwen (zie hieronder).
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -89,7 +89,43 @@ Jorn had een los prototype, "Kippenhuis Hok-Studio" (één HTML-bestand met thre
 - **Toetsen**: 130, waarvan 16 nieuw (opstelling, bibliotheek, verwijderen en dupliceren, schalen naar toegestane maten, de koppeling met stap 4 en de prijs, ongedaan maken).
 - **Bekeken** in headless Chrome met SwiftShader (dat tekent wel frames) op 1280 en 390 px breed: stap 1, de binnenkant bij stap 4, de grote weergave, een Familiehok met isolatiedak, zwaar gaas, slot en deuropener, slepen van een nestkast, Ctrl+Z en een nestkast toevoegen (prijs ging van € 608,29 naar € 650,64). Geen fouten in de console. Op een echte telefoon en met een echte muis nog niet.
 
-## Volgende stap: ronde 4 (medewerker en beheer)
+## Volgende stap: stap voor stap bouwen in de 3D-studio (besloten 11 december 2026)
+
+Dit gaat vóór ronde 4. Nog niet begonnen.
+
+**Wens van Freek.** Alles tegelijk kunnen slepen en aanpassen is onoverzichtelijk. Je bouwt het hok in vaste volgorde: eerst de ren (die staat altijd in het midden), dan kies je de maten van het nachthok en zet je het neer, dan ga je naar binnen. In elke stap kun je in 3D alleen bij het onderdeel van die stap.
+
+**Besluiten van Freek (11 december).**
+1. Het nachthok mag langs de buitenkant van de ren staan (vastklikken tegen links, rechts, achter of voor, met de kipdeur naar de ren) en ook binnen de ren. Geef ook knoppen per kant, voor mobiel en toetsenbord.
+2. De plek van het nachthok wordt deel van het ontwerp. Plattegrond, buitenmaat (past het in de tuin, in de chat) en de aanvraag voor de medewerker tonen dezelfde opstelling. De prijs verandert niet.
+
+**Voorstel stappen (7 in plaats van 6).**
+
+| Stap | Formulier | 3D |
+| --- | --- | --- |
+| 1. Model en kippen | model, aantal kippen | voorbeeld van het model, niets te slepen |
+| 2. Ren | breedte, diepte, gaas | alleen de ren, in het midden, niets te slepen |
+| 3. Nachthok | breedte, diepte, hoogte, plek (knoppen per kant, binnen de ren) | ren en nachthok. Alleen het nachthok is te slepen, langs of in de ren |
+| 4. Dak en kleur | dak, kleur | alleen kijken |
+| 5. Inrichting en extra's | aantallen, extra's | binnenkant. Alleen nestkasten en zitstokken zijn te slepen. Bibliotheek alleen hier |
+| 6. Bezorging en montage | zoals nu | alleen kijken |
+| 7. Overzicht | zoals nu | alleen kijken |
+
+**Weg.** De vrije gizmo (Verplaatsen, Draaien, Maat), kiezen en slepen van onderdelen buiten de huidige stap, de selectiebalk met maten en de bibliotheek in andere stappen. **Blijft.** Camerastanden, Vergroten, ongedaan maken en opnieuw doen, de plattegrond en B9 (zonder WebGL).
+
+**Aanpak.**
+- `src/core/types.ts`: optioneel veld voor de plek in `Configuration`, bijvoorbeeld `placement: { mode: 'langs' | 'binnen'; side: 'links' | 'rechts' | 'achter' | 'voor'; offset: number }` in mm. Ontbreekt het (oude ontwerpen, chat, golden cases), dan geldt de huidige opstelling: links naast de ren, achterkanten gelijk. De prijsmotor negeert het veld. De golden cases blijven gelijk.
+- `src/core/config.ts`: `footprint()` rekent met de plek. Binnen de ren is de buitenmaat de ren zelf.
+- `src/ui/Schets2D.tsx`: tekent het nachthok op dezelfde plek, ook gedraaid.
+- `src/three/opstelling.ts`: de ren staat altijd op (0, 0). De stand van het nachthok komt uit `placement`. `renZijden` laat het gaas open waar het nachthok tegen de ren staat (alle vier de kanten). Staat het hok binnen de ren, dan blijft al het gaas staan. De opstelling in de opslag (`layout`) is dan alleen nog voor de inrichting.
+- `src/three/HokStudio.ts`: een eigenschap `bewerkbaar: 'niets' | 'nachthok' | 'inrichting'` per stap. Het slepen van het nachthok volgt de rand van de ren of blijft binnen de ren. De gizmo kan weg.
+- `src/ui/Weergave.tsx` en `src/customer/ConfiguratorPage.tsx`: 7 stappen, per stap wat in 3D te zien en te slepen is.
+- Toetsen bijwerken die stapnummers gebruiken (`klant.test.tsx`: `stap=3`, `stap=4`, "Stap 1 van 6"). Nieuwe toetsen voor de plek in `footprint` en de plattegrond, en voor wat per stap te slepen is.
+- `OPEN_QUESTIONS.md`: A8, A14 en A17 bijwerken.
+
+**Nog te kiezen tijdens het bouwen.** Of de plek langs de ren in stappen van 10 of 25 cm gaat. Wat de 3D-weergave in stap 1 laat zien.
+
+## Daarna: ronde 4 (medewerker en beheer)
 
 - **Klaarzetten**: twee aanvragen met `source: 'seed'`, één volledige en één zonder aantal kippen (voor leerdoel 2). Zet ze klaar als de lijst leeg is, en ook na "Demo resetten".
 - **Inbox** (`/medewerker`): lijst met status, en per aanvraag een controleweergave met de klantvraag, de gekozen onderdelen, de prijsopbouw en de meldingen bij elkaar.
