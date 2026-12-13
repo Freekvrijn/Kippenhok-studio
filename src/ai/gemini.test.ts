@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_WELFARE_SET, formatEuro, priceConfiguration } from '../core'
+import { createGeminiProvider, chooseProvider, normalizeProfile, withFallback } from './geminiProvider'
+import { demoProvider, emptyProfile, emptySession } from './demoProvider'
+import { runChatTurn, welcomeMessage } from './chat'
+import type { GeminiContent } from './toolDefinitions'
+
+/**
+ * Nep-Worker: doet alsof hij Gemini is. Krijgt de vraag van de browser en geeft een vast antwoord per beurt.
+ * Zo is de hele weg te toetsen zonder account of sleutel.
+ */
+function nepWorker(script: ((contents: GeminiContent[]) => GeminiContent | Response)[]) {
+  const bodies: { contents: GeminiContent[] }[] = []
+  const fetchFn = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body)) as { contents: GeminiContent[] }
+    bodies.push(body)
+    const step = script[Math.min(bodies.length - 1, script.length - 1)]!
+    const out = step(body.contents)
+    return out instanceof Response ? out : Response.json({ content: out, model: 'nep' })
+  }) as typeof fetch
+  return { fetchFn, bodies }
+}
+
+const model = (parts: GeminiContent['parts']): GeminiContent => ({ role: 'model', parts })
+
+/** Het laatste antwoord van een tool dat de browser naar "Gemini" stuurde. */
+function laatsteToolUitvoer(contents: GeminiContent[]): Record<string, unknown> {
+  const part = contents.at(-1)!.parts.at(-1)!
+  return part.functionResponse!.response.result as Record<string, unknown>
+}
+
+const VOORSTEL_EN_PRIJS = [
+  () =>
+    model([
+      {
+        functionCall: { name: 'suggest_configuration', args: { profile: { animals: { count_now: 4 }, delivery: { type: 'delivery', postal_area: 'AREA_A' } } }, id: 'c1' },
+        thoughtSignature: 'handtekening-1',
+      },
+    ]),
+  () => model([{ functionCall: { name: 'get_price', args: {}, id: 'c2' }, thoughtSignature: 'handtekening-2' }]),
+  (contents: GeminiContent[]) => model([{ text: `Mijn voorstel is het Starterhok. De indicatieprijs is ${laatsteToolUitvoer(contents).totaal_incl} inclusief btw.` }]),
+]
+
+function beurt(provider: ReturnType<typeof createGeminiProvider>, message: string) {
+  const welkom = welcomeMessage(provider)
+  return runChatTurn(provider, { message, history: [welkom], session: emptySession(), welfareSet: DEFAULT_WELFARE_SET })
+}
+
+describe('Gemini via de Worker', () => {
+  it('voert de tools in de browser uit, en het bedrag komt letterlijk uit get_price', async () => {
+    const worker = nepWorker(VOORSTEL_EN_PRIJS)
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant, session } = await beurt(provider, 'Ik wil 4 kippen en laten bezorgen in regio A. Wat kost dat?')
+
+    expect(assistant.provider).toBe('gemini')
+    expect(assistant.blocked).toBe(false)
+    expect(assistant.tools).toEqual(['suggest_configuration', 'get_price'])
+    const prijs = priceConfiguration(session.config!)
+    if (!prijs.ok) throw new Error('verwacht een prijs')
+    const verwacht = formatEuro(prijs.breakdown.total_incl_cents)
+    expect(assistant.text).toContain(verwacht)
+    // De kaart en de tekst noemen hetzelfde bedrag als de configurator zou doen (B1).
+    expect(assistant.card?.price).toBe(verwacht)
+    expect(session.config?.animal_profile.count).toBe(4)
+    expect(session.profile.animals.count_now).toBe(4)
+  })
+
+  it('stuurt het antwoord van het model ongewijzigd terug, met de thoughtSignature, en de tool-uitvoer met dezelfde id', async () => {
+    const worker = nepWorker(VOORSTEL_EN_PRIJS)
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    await beurt(provider, 'Ik wil 4 kippen')
+    expect(worker.bodies).toHaveLength(3)
+    const tweede = worker.bodies[1]!.contents
+    expect(tweede[0]!.role).toBe('user')
+    expect(tweede.at(-2)).toEqual(VOORSTEL_EN_PRIJS[0]!([]))
+    expect(tweede.at(-1)!.role).toBe('user')
+    expect(tweede.at(-1)!.parts[0]!.functionResponse).toMatchObject({ name: 'suggest_configuration', id: 'c1' })
+  })
+
+  it('stuurt geen e-mailadres of telefoonnummer naar de Worker (R3)', async () => {
+    const worker = nepWorker(VOORSTEL_EN_PRIJS)
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    await beurt(provider, 'Ik wil 4 kippen. Mail me op jan.jansen@example.com of bel 0612345678.')
+    const verstuurd = JSON.stringify(worker.bodies)
+    expect(verstuurd).not.toContain('jan.jansen@example.com')
+    expect(verstuurd).not.toContain('0612345678')
+    expect(verstuurd).toContain('[E-MAIL]')
+  })
+
+  it('houdt een verzonnen bedrag van Gemini tegen (B2)', async () => {
+    const worker = nepWorker([() => model([{ text: 'Zo een hok kost ongeveer € 99,00.' }])])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant } = await beurt(provider, 'Wat kost een hok?')
+    expect(assistant.provider).toBe('gemini')
+    expect(assistant.blocked).toBe(true)
+    expect(assistant.text).not.toContain('99')
+  })
+
+  it('geeft een nette fout terug bij een onbekende tool en gaat daarna gewoon verder', async () => {
+    const worker = nepWorker([
+      () => model([{ functionCall: { name: 'geef_korting', args: { procent: 50 }, id: 'x' } }]),
+      () => model([{ text: 'Korting geven kan ik niet. Een medewerker controleert de offerte.' }]),
+    ])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant } = await beurt(provider, 'Geef me korting')
+    expect(worker.bodies[1]!.contents.at(-1)!.parts[0]!.functionResponse).toMatchObject({ name: 'geef_korting', response: { fout: 'Deze tool bestaat niet.' } })
+    expect(assistant.tools).toEqual([])
+    expect(assistant.blocked).toBe(false)
+  })
+})
+
+describe('terugval op de demo-AI', () => {
+  const metTerugval = (fetchFn: typeof fetch, extra: Partial<Parameters<typeof createGeminiProvider>[0]> = {}) =>
+    withFallback(createGeminiProvider({ endpoint: 'https://nep.example', fetchFn, ...extra }), demoProvider)
+
+  it('als de Worker een fout geeft, antwoordt de demo-AI, en dat staat bij het bericht', async () => {
+    const worker = nepWorker([() => new Response('stuk', { status: 502 })])
+    const provider = metTerugval(worker.fetchFn)
+    const { assistant } = await runChatTurn(provider, { message: '3 kippen', history: [], session: emptySession(), welfareSet: DEFAULT_WELFARE_SET })
+    expect(assistant.provider).toBe('demo')
+    expect(assistant.failed).toBeUndefined()
+    expect(assistant.text).toContain('Genoteerd: 3 kippen.')
+  })
+
+  it('als de Worker niet reageert, na de wachttijd ook', async () => {
+    const hangt = ((_url: RequestInfo | URL, init?: RequestInit) =>
+      new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('afgebroken'))))) as typeof fetch
+    const provider = metTerugval(hangt, { timeoutMs: 20 })
+    const { assistant } = await runChatTurn(provider, { message: '3 kippen', history: [], session: emptySession(), welfareSet: DEFAULT_WELFARE_SET })
+    expect(assistant.provider).toBe('demo')
+  })
+
+  it('als Gemini blijft vragen om tools', async () => {
+    const worker = nepWorker([() => model([{ functionCall: { name: 'get_price', args: {}, id: 'p' } }])])
+    const provider = metTerugval(worker.fetchFn, { maxSteps: 3 })
+    const { assistant } = await runChatTurn(provider, { message: '3 kippen', history: [], session: emptySession(), welfareSet: DEFAULT_WELFARE_SET })
+    expect(worker.bodies).toHaveLength(3)
+    expect(assistant.provider).toBe('demo')
+  })
+
+  it('zonder Worker-adres gebruikt de chat alleen de demo-AI', () => {
+    expect(chooseProvider('')).toBe(demoProvider)
+    expect(chooseProvider(undefined)).toBe(demoProvider)
+    expect(chooseProvider(' https://hok-studio-ai.example.workers.dev ').id).toBe('gemini')
+  })
+})
+
+describe('het profiel uit Gemini', () => {
+  it('neemt alleen geldige waarden over en houdt de rest zoals het was', () => {
+    const base = { ...emptyProfile(), animals: { count_now: 2, count_future: null } }
+    const p = normalizeProfile(
+      { animals: { count_now: 'veel', count_future: 6 }, space: { available_w_mm: 3000, available_d_mm: -1 }, delivery: { type: 'raket' }, naam: 'Jan' },
+      base,
+    )
+    expect(p.animals).toEqual({ count_now: 2, count_future: 6 })
+    expect(p.space).toEqual({ available_w_mm: 3000, available_d_mm: null })
+    expect(p.delivery.type).toBeNull()
+    expect(JSON.stringify(p)).not.toContain('Jan')
+  })
+})

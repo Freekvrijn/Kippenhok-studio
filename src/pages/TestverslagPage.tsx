@@ -6,7 +6,7 @@ import { GOLDEN_CASES, type GoldenCase } from '../core/golden/prijs.golden'
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
 /** Stand van de geautomatiseerde toetsen. Bijwerken als er toetsen bijkomen. */
-export const TOETSEN = { aantal: 201, datum: '13 december 2026' }
+export const TOETSEN = { aantal: 223, datum: '13 december 2026' }
 
 /** De prijsmotor rekent hier echt, in jouw browser. De verwachte uitkomst is met de hand uitgerekend. */
 function uitkomst(g: GoldenCase): PriceResult {
@@ -161,6 +161,17 @@ export function TestverslagPage() {
           Leerdoel 2. Bij <Link to="/medewerker">Aanvragen</Link> staan twee verzonnen aanvragen klaar. Bij HS-2026-0002
           ontbreekt het aantal kippen. Daar staat een blokkade, de regels voor ruimte zijn niet gecontroleerd, en
           goedkeuren of tegenhouden kan alleen met een reden. Dat is getoetst, niet met een mens getest.
+        </p>
+      </section>
+
+      <section aria-labelledby="gemini-titel" className="space-y-3">
+        <h2 id="gemini-titel" className="text-xl font-bold">
+          Gemini (nog niet live)
+        </h2>
+        <p>
+          De koppeling met Gemini via een eigen Worker is gebouwd en getoetst met een nagemaakte Gemini, ook in headless
+          Chrome. De tools draaien in de browser met de prijsmotor, een verzonnen bedrag wordt tegengehouden, e-mail en
+          telefoon gaan niet mee, en zonder Worker antwoordt de AI-demo. Met de echte Gemini is nog niet getest.
         </p>
       </section>
 

@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 13 december 2026, na ronde 5 (testverslag, "Over dit project", toegankelijkheid). Volgende stap: ronde 6 (Gemini via een Worker) voorbereiden.
+Laatst bijgewerkt: 13 december 2026, na ronde 6 (voorbereid, nog niet uitgerold). Ronde 1 tot en met 5 zijn af en live. Volgende stap: de Worker uitrollen (Freek, stappen hieronder) en de slotronde.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -17,7 +17,7 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Af |
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Af |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Af |
-| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Volgende stap |
+| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Klaar, nog niet uitgerold: wacht op het account en de sleutel van Freek |
 | 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn, met stap voor stap bouwen (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
@@ -166,11 +166,19 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - **Bekeken** in headless Chrome: het testverslag op 1280 en 390 px en "Over dit project" op 390 px. Geen horizontaal scrollen, geen fouten in de console.
 - **Live** (13 december): commit `2636188`, run 49093640727 groen. Gecontroleerd met `curl`: de pagina, `index-qb2xD0hz.js` (gelijk aan de lokale build) en `index-DeKugcpc.css` geven 200. (De zin over beheer op een smal scherm in die commitboodschap hoort eigenlijk bij `d806d0b`.)
 
-## Volgende stap: ronde 6 (voorbereiden, zonder account of sleutel)
+## Wat af is (ronde 6, voorbereid, 13 december 2026)
 
-- Een kleine Cloudflare Worker in `worker/` die Gemini aanroept met `SYSTEM_PROMPT` en `TOOL_DEFINITIONS`. De sleutel alleen als Worker-geheim.
-- Een Gemini-provider in de frontend die via `runChatTurn` loopt en terugvalt op de demo-AI.
-- Testen met een nep-Worker. Niet deployen. Stappenlijst voor Freek onder "Open acties voor Freek".
+223 toetsen, waarvan 22 nieuw (`src/ai/gemini.test.ts` en `worker/src/index.test.ts`). Niets uitgerold naar Cloudflare. Zonder Worker-adres werkt de live site precies als eerst, met de demo-AI.
+
+- **Worker** (`worker/src/index.ts`, `worker/wrangler.toml`): neemt alleen een gesprek aan (`{ contents }`, tekst en tool-berichten, geen bestanden, maximaal 40 berichten en 40.000 tekens), voegt zelf `SYSTEM_PROMPT` en de tools uit `src/ai/toolDefinitions.ts` toe en roept `generateContent` aan met de sleutel in de header `x-goog-api-key`. Alleen de eigen site mag (Origin, ook `http://freekvanrijn.nl` en localhost). Fouten van Google geeft hij niet door. Model `gemini-3.5-flash-lite`, instelbaar (zie OPEN_QUESTIONS).
+- **Tools blijven in de browser.** Wil Gemini een tool, dan voert de browser die uit met de prijs- en regelmotor (`runTool`) en gaat de uitkomst als `functionResponse` met dezelfde `id` terug. Het antwoord van het model gaat ongewijzigd terug, met de `thoughtSignature` erin (volgens de documentatie van Google verplicht bij tools). Maximaal 5 rondes per antwoord.
+- **Provider** (`src/ai/geminiProvider.ts`): `createGeminiProvider`, `withFallback` en `chooseProvider`. Elk antwoord gaat door `runChatTurn`, dus eerst afschermen en daarna de controle op getallen. Geeft de Worker een fout, na 20 seconden geen antwoord of blijft Gemini tools vragen, dan antwoordt de demo-AI en staat "AI-demo" bij dat bericht. Is er geen adres ingesteld bij het bouwen (`VITE_AI_WORKER_URL`), dan gebruikt de chat alleen de demo-AI.
+- **Systeemprompt** versie `adviseur-nl-2`: twee regels erbij (een bedrag of maat alleen noemen met de tool in hetzelfde antwoord, en platte tekst zonder genummerde lijsten), omdat de controle anders veel antwoorden tegenhoudt.
+- **Tooldefinities** staan nu in `src/ai/toolDefinitions.ts`, zonder import uit `src/core`, zodat de Worker ze kan gebruiken. Het profiel voor `suggest_configuration` heeft nu een volledig schema. `normalizeProfile` neemt alleen geldige waarden over.
+- **Advies-pagina**: het label staat per bericht ("AI (Gemini)" of "AI-demo"), en de zin bovenaan zegt welke AI het is.
+- **Uitrol**: de workflow geeft de repository-variabele `VITE_AI_WORKER_URL` door aan de build. Die is nog niet gezet.
+- **Getest met een nep-Worker**: in de toetsen met een nagemaakte Worker (tools, `thoughtSignature` en `id` terug, verzonnen bedrag tegengehouden, geen e-mail of telefoon naar de Worker, terugval bij fout, wachttijd en te veel rondes) en voor de Worker met een nagemaakte Gemini (sleutel alleen in de header en nooit in een antwoord, andere herkomst geweigerd, rare berichten geweigerd, 429 en 502). Daarna in headless Chrome: de echte Worker-code gebundeld in een lokale server met alleen Gemini nagemaakt, de site gebouwd met dat adres. "4 kippen" gaf drie rondes (voorstel, prijs, tekst), het label "AI (Gemini)" en in tekst en kaart hetzelfde bedrag (€ 781,90). Met de Worker uit antwoordde de AI-demo. Met de echte Gemini is nog niet getest.
+- Het testverslag heeft een kort blok "Gemini (nog niet live)". Nieuwe aanname A23.
 
 ## Werkafspraken
 
@@ -189,6 +197,25 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 
 ## Open acties voor Freek
 
-- Bekijk de site na elke ronde op telefoon en laptop. Probeer nu vooral stap 3: het nachthok slepen langs de ren en erin, met een echte muis en met je vinger.
-- Doe de test op papier met een groepsgenoot. Die is nog niet gedaan.
-- Voor ronde 6: zorg voor een Cloudflare-account. De Gemini-sleutel zet je zelf in je eigen terminal als geheim, niet in een chat.
+- Bekijk de site op telefoon en laptop. Probeer stap 3 (het nachthok slepen) met een echte muis en met je vinger, en de medewerker: aanvraag openen, tegenhouden met een reden, goedkeuren en verzenden.
+- Doe de test op papier met een groepsgenoot met de twee klaargezette aanvragen. Die is nog niet gedaan. Zet de uitkomst daarna op de pagina Testverslag (blok "Test met mensen", in `src/pages/TestverslagPage.tsx`).
+
+### Gemini aanzetten (ronde 6)
+
+Doe dit zelf in je eigen terminal. Plak de sleutel nooit in een chat, een bestand of de repo.
+
+1. Maak een gratis account op dash.cloudflare.com.
+2. Maak een Gemini-sleutel in Google AI Studio, zonder betaalaccount. Kijk of `gemini-3.5-flash-lite` (in `worker/wrangler.toml`) nog in de modellijst staat. Zo niet, zet daar een ander stabiel model.
+3. Ga naar de map van de Worker en log in (er opent een browser):
+   `cd "<map van Kippenhok-studio>/worker"` en `npx wrangler login`
+   Vraagt wrangler om een nieuwere Node, doe dan eerst `nvm install 22`.
+4. Zet de Worker online: `npx wrangler deploy`. Kies bij de eerste keer een naam voor je workers.dev-adres. Onthoud het adres dat wrangler toont, bijvoorbeeld `https://hok-studio-ai.<jouw-naam>.workers.dev`.
+5. Zet de sleutel als geheim: `npx wrangler secret put GEMINI_API_KEY` en plak de sleutel als wrangler erom vraagt. Hij staat dan alleen bij Cloudflare.
+6. Probeer de Worker (vervang het adres):
+   `curl -s -X POST -H "Origin: https://freekvanrijn.nl" -H "Content-Type: application/json" -d '{"contents":[{"role":"user","parts":[{"text":"Hoi"}]}]}' https://hok-studio-ai.<jouw-naam>.workers.dev`
+   Je krijgt JSON terug met `content`. Bij `{"error": ...}` staat erin wat er mis is.
+7. Zet het adres in de build, vanuit de map Kippenhok-studio:
+   `env -u GH_CONFIG_DIR gh variable set VITE_AI_WORKER_URL --body "https://hok-studio-ai.<jouw-naam>.workers.dev"`
+   en rol opnieuw uit: `env -u GH_CONFIG_DIR gh workflow run deploy.yml`. Het adres is geen geheim.
+8. Open Advies op de live site. Bij de antwoorden staat dan "AI (Gemini)". Valt Gemini uit, dan staat er "AI-demo".
+9. Terug naar alleen de demo-AI: `env -u GH_CONFIG_DIR gh variable delete VITE_AI_WORKER_URL` en opnieuw uitrollen.

@@ -1,0 +1,11 @@
+# Cloudflare Worker voor de Hok-Studio: de tussenserver naar Gemini (ronde 6).
+# De sleutel staat hier NIET in. Die zet je met: npx wrangler secret put GEMINI_API_KEY
+name = "hok-studio-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Instelbaar. Kies een stabiel model uit de actuele lijst van Google (https://aistudio.google.com/docs/models).
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Alleen deze sites mogen de Worker gebruiken.
+ALLOWED_ORIGINS = "https://freekvanrijn.nl,http://freekvanrijn.nl,http://localhost:5173,http://localhost:4173"

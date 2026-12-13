@@ -52,7 +52,7 @@ export async function runChatTurn(provider: LLMProvider, input: TurnInput): Prom
       role: 'assistant',
       text: check.ok ? out.text : BLOCKED_TEXT,
       at,
-      provider: provider.id,
+      provider: out.provider ?? provider.id,
       quickReplies: out.quickReplies,
       card: out.card,
       tools: out.toolCalls.map((c) => c.name),

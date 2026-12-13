@@ -21,6 +21,8 @@ import {
 } from '../core'
 import type { CustomerProfile, ToolCall, ToolName } from './types'
 
+export { TOOL_DEFINITIONS } from './toolDefinitions'
+
 /**
  * De tools uit bijlage D van de PRD, boven op src/core.
  * Elk bedrag en elke maat die de AI noemt, komt uit een van deze tools (regel R1). De tools zelf rekenen niets
@@ -311,66 +313,3 @@ export function runTool(name: ToolName, input: unknown, ctx: ToolContext): ToolC
   }
   return { name, input, output }
 }
-
-/**
- * Beschrijving van de tools voor een taalmodel dat zelf tools aanroept (ronde 6, Gemini).
- * Afgeleid van bijlage D. De tools werken op het ontwerp van de sessie, daarom is er geen configuration_id nodig.
- */
-export const TOOL_DEFINITIONS: { name: ToolName; description: string; parameters: Record<string, unknown> }[] = [
-  {
-    name: 'search_catalog',
-    description: 'Zoek onderdelen en modellen in de catalogus.',
-    parameters: {
-      type: 'object',
-      properties: { query: { type: 'string' }, category: { type: 'string' }, max_results: { type: 'integer', maximum: 20 } },
-      required: ['query'],
-    },
-  },
-  {
-    name: 'get_component',
-    description: 'Haal details van één onderdeel op, met de testprijs exclusief btw.',
-    parameters: { type: 'object', properties: { component_id: { type: 'string' } }, required: ['component_id'] },
-  },
-  {
-    name: 'suggest_configuration',
-    description: 'Maak een voorlopig ontwerp op basis van het klantprofiel. Gebruikt vaste regels, geen vrije prijzen.',
-    parameters: { type: 'object', properties: { profile: { type: 'object' } }, required: ['profile'] },
-  },
-  {
-    name: 'validate_configuration',
-    description: 'Controleer het ontwerp van de sessie met de actieve regelsets. Geeft blokkades, waarschuwingen, tips en herstelvoorstellen.',
-    parameters: { type: 'object', properties: {} },
-  },
-  {
-    name: 'apply_fix',
-    description: 'Pas een herstelvoorstel toe op het ontwerp van de sessie.',
-    parameters: {
-      type: 'object',
-      properties: { rule_id: { type: 'string' }, fix_index: { type: 'integer' } },
-      required: ['rule_id', 'fix_index'],
-    },
-  },
-  {
-    name: 'get_price',
-    description: 'Bereken de prijs van het ontwerp van de sessie met de prijsmotor. De enige bron voor bedragen.',
-    parameters: { type: 'object', properties: {} },
-  },
-  {
-    name: 'search_knowledge',
-    description: 'Zoek in de kennisbank (regelsets voor dierenwelzijn met hun bron).',
-    parameters: {
-      type: 'object',
-      properties: { query: { type: 'string' }, max_results: { type: 'integer', maximum: 8 } },
-      required: ['query'],
-    },
-  },
-  {
-    name: 'request_human',
-    description: 'Zet het gesprek door naar een medewerker met een korte samenvatting en reden.',
-    parameters: {
-      type: 'object',
-      properties: { reason: { type: 'string' }, summary: { type: 'string' } },
-      required: ['reason'],
-    },
-  },
-]

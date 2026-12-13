@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MAX_MESSAGE_LENGTH, demoProvider, runChatTurn, welcomeMessage, type ChatMessage, type ProposalCard } from '../ai'
+import { MAX_MESSAGE_LENGTH, chooseProvider, providerLabel, runChatTurn, welcomeMessage, type ChatMessage, type ProposalCard } from '../ai'
 import { useStudioStore } from '../app/studioStore'
 import { usePageTitle } from '../app/usePageTitle'
 import { countLabel, countText } from '../ui/labels'
 
-/** De AI die de chat gebruikt. In ronde 6 komt Gemini erbij, met deze als terugval. */
-const provider = demoProvider
+/** De AI van de chat: Gemini via de Worker als er een adres is ingesteld, anders de demo-AI. */
+const provider = chooseProvider()
 
 function VoorstelKaart({ card, onOpen }: { card: ProposalCard; onOpen: () => void }) {
   return (
@@ -54,7 +54,7 @@ function Bericht({ message, onOpen }: { message: ChatMessage; onOpen: (card: Pro
       <div className="max-w-[92%] rounded-card rounded-bl-sm border border-line bg-surface px-4 py-3">
         <p className="mb-1">
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-strong">
-            {provider.label}
+            {providerLabel(message.provider)}
           </span>
           <span className="sr-only">: </span>
         </p>
@@ -142,8 +142,10 @@ export function AdviesPage() {
         <div className="rounded-card border border-accent bg-accent-soft p-4">
           <p className="font-semibold">Je praat met een AI-assistent. Een medewerker controleert je offerte.</p>
           <p className="mt-1 text-sm">
-            In deze demo is dat de AI-demo: vaste antwoorden, zonder echt taalmodel. Elk bedrag en elke maat komt uit de
-            prijs- of regelmotor. Vul geen persoonsgegevens in.
+            {provider.id === 'gemini'
+              ? 'De assistent is Gemini, een taalmodel van Google. Lukt dat niet, dan antwoordt de AI-demo. '
+              : 'In deze demo is dat de AI-demo: vaste antwoorden, zonder echt taalmodel. '}
+            Elk bedrag en elke maat komt uit de prijs- of regelmotor. Vul geen persoonsgegevens in.
           </p>
         </div>
       </header>

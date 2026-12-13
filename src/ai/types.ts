@@ -105,9 +105,11 @@ export interface ProviderOutput {
   toolCalls: ToolCall[]
   session: ChatSession
   escalated?: boolean
+  /** Welke AI het antwoord echt schreef, als dat een terugval was (zie withFallback). */
+  provider?: LLMProvider['id']
 }
 
-/** Eén interface voor elke AI. In ronde 3 alleen de demo-AI, in ronde 6 ook Gemini via een Worker. */
+/** Eén interface voor elke AI: de demo-AI, en Gemini via een Worker met de demo-AI als terugval. */
 export interface LLMProvider {
   id: 'demo' | 'gemini'
   /** Label bij elke AI-tekst (regel R4). */

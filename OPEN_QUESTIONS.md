@@ -28,6 +28,7 @@ Alles met `ASSUMPTION` is een keuze die we zelf hebben gemaakt omdat de echte in
 | A20 | `ASSUMPTION` Opent een medewerker een aanvraag, dan maakt het systeem meteen een concept-offerte uit het ontwerp en de prijsmotor. De klant ziet dan "In behandeling". Een tegengehouden offerte blijft voor de klant op "In behandeling" staan, zonder de reden. Een tegengehouden offerte kan in de demo niet terug naar concept: daarvoor is "Demo resetten". | Zo blijft het scherm kort. In het echt neemt de medewerker contact op met de klant. | Afspraken over wat de klant ziet en hoe een aanvraag na navragen verder gaat. |
 | A21 | `ASSUMPTION` Een aanvraag houdt de regelcontrole van het moment van aanvragen. Kiest de beheerder een andere welzijnsregelset, dan geldt die voor nieuwe ontwerpen en aanvragen. | Net als bij de prijs (B6): wat de klant zag, verandert niet achteraf. | Besluit of een medewerker oude aanvragen opnieuw moet laten controleren. |
 | A22 | `ASSUMPTION` Een korting of toeslag is een aparte regel met een reden. De klant ziet de regel, maar niet de reden. Een prijs uit de prijslijst zelf veranderen kan alleen zo, met een aparte regel. Alleen een onderdeel zonder prijs krijgt een handmatige prijs. | PRD 9.4: aanpassingen altijd als aparte regel. De reden is een interne notitie. | Afspraken over welke kortingen een medewerker mag geven en wat er op de offerte staat. |
+| A23 | `ASSUMPTION` De Worker laat alleen de eigen site toe (Origin) en heeft geen eigen daglimiet. De grens is de limiet van de gratis Gemini-sleutel. Is die op, of geeft de Worker een fout of na 20 seconden geen antwoord, dan antwoordt de AI-demo en staat "AI-demo" bij het bericht. Het welkomstbericht is ook bij Gemini een vaste tekst. | Geen extra opslag (KV) nodig, dus minder stappen voor Freek. | Een daglimiet in de Worker als de site druk bezocht wordt. |
 
 ## Nog uitzoeken (uit de intake en de praatplaat)
 
@@ -44,9 +45,9 @@ Logo, kleuren, lettertypen, beeldmateriaal en tone of voice. Tot die er zijn sta
 
 ## Gemini (ronde 6)
 
-- Er is een Cloudflare-account nodig voor de Worker. Freek zet de sleutel daar zelf als geheim.
-- Welke voorwaarden gelden voor de sleutel? Bij een gratis sleutel kan Google invoer gebruiken om producten te verbeteren. Controleer dit. De demo stuurt in elk geval geen persoonsgegevens mee.
-- Welk model gebruiken we? Dat kiezen we bij de bouw uit de actuele documentatie van Google en het blijft instelbaar.
+- De Worker staat klaar in `worker/`, maar is nog niet uitgerold. Er is een Cloudflare-account nodig. Freek zet de sleutel daar zelf als geheim. De stappen staan in `docs/STATUS.md`.
+- Welke voorwaarden gelden voor de sleutel? Bij een gratis sleutel kan Google invoer gebruiken om producten te verbeteren. Controleer dit. De demo stuurt in elk geval geen e-mail, telefoon of postcode mee, en geen naam uit het formulier.
+- Model: `gemini-3.5-flash-lite`, instelbaar in `worker/wrangler.toml`. Gekozen op 13 december 2026 uit de modellijst van Google (stabiel, aangeraden voor nieuwe projecten). Controleer bij het uitrollen of het nog in de lijst staat en of het bij de gratis sleutel hoort.
 
 ## Testen met mensen
 
