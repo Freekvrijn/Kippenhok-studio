@@ -150,6 +150,7 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - **Niet gedaan** (optioneel in het plan): de medewerkersassistent (`summarize_inquiry`, `draft_quote_text`) en een voorbeeld van de offertemail.
 - **Bekeken** in headless Chrome op 1280 en 390 px (lokale build): de inbox, tegenhouden zonder reden (melding), tegenhouden met reden, korting met reden, goedkeuren, verzenden, de klantpagina ("Offerte OF-2026-0002", "Offerte klaar", € 849,66), beheer en het logboek. Geen fouten in de console, op 390 px geen horizontaal scrollen. Op een echte telefoon nog niet.
 - Nieuwe aannames A19 tot en met A22 staan in `OPEN_QUESTIONS.md`.
+- **Live** (13 december): commit `d806d0b`, run 49087120529 groen. Gecontroleerd met `curl`: de pagina, `index-CHtLnIE4.js` (gelijk aan de lokale build, met "Verzenden (demo)" en de klaargezette aanvragen erin) en `index-B97ueVWD.css` geven 200. De live site is niet in een browser doorgeklikt. Dat is gedaan op de lokale build.
 
 ## Volgende stap: ronde 5
 
