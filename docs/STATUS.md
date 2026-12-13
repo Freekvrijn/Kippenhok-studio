@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 13 december 2026, na de knop "Vraag de AI" en systeemprompt versie 6. Ronde 1 tot en met 6 zijn af en live. Volgende stap: de open punten onder "Volgende sessie" hieronder, daarna de slotronde.
+Laatst bijgewerkt: 13 december 2026, na de knop "Vraag de AI" en systeemprompt versie 6. Ronde 1 tot en met 6 zijn af en live. Volgende stap: de slotronde (zie "Volgende sessie").
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -223,10 +223,10 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 
 ## Volgende sessie
 
-1. **Maximaal 5 tool-rondes is te krap.** In 1 van de 3 runs met versie 6 deed Gemini 5 rondes (suggest, get_price, get_configuration, search_knowledge, validate) en antwoordde daarna de AI-demo. Zet `maxSteps` in `createGeminiProvider` op 8 en kijk of de toets voor "te veel rondes" meegaat.
-2. **Testverslag bijwerken**: de knop "Vraag de AI", `get_configuration`, de verzonnen maten en de getallen in woorden. De tabel voor en na staat er al (versie 4). Werk ook `TOETSEN` bij.
-3. README: de regel over `worker` zegt nog "Nog niet uitgerold".
-4. Daarna de slotronde: portfolio `mindsetandgrowth` en "Stand van zaken" in de AGENTS.md van het vak.
+Punt 1 tot en met 3 van de vorige lijst zijn af (commit `abc967c`, run 49121565668 groen, pagina, `index-BfxE2Xdn.js` en `index-CsVUrQAZ.css` gaven 200): Gemini mag 8 tool-rondes (toets voor 6 rondes erbij), het testverslag noemt de knop, de verzonnen maten en de getallen in woorden, en de README zegt dat de Worker live is. 235 toetsen.
+
+1. De slotronde: portfolio `mindsetandgrowth` bijwerken en de "Stand van zaken" in de AGENTS.md van het vak.
+2. Na de grens van 8 is nog niet live opnieuw getest. Doe dat bij de volgende chatwijziging, met het script uit de werkafspraken.
 
 ## Werkafspraken
 
