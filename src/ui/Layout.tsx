@@ -13,7 +13,6 @@ interface NavItem {
 
 const ROLE_NAV: Record<RoleId, NavItem[]> = {
   klant: [
-    { to: '/', label: 'Start' },
     { to: '/advies', label: 'Advies' },
     { to: '/samenstellen', label: 'Samenstellen' },
   ],
@@ -23,11 +22,6 @@ const ROLE_NAV: Record<RoleId, NavItem[]> = {
   ],
   beheerder: [{ to: '/beheer', label: 'Catalogus en prijzen' }],
 }
-
-const SHARED_NAV: NavItem[] = [
-  { to: '/testverslag', label: 'Testverslag' },
-  { to: '/over', label: 'Over dit project' },
-]
 
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
@@ -66,7 +60,8 @@ export function Layout() {
     setResetMelding('De demo is teruggezet naar het begin.')
   }
 
-  const nav = [...ROLE_NAV[role], ...SHARED_NAV]
+  // Testverslag en "Over dit project" staan alleen in de voettekst. Het menu is voor de opdracht zelf.
+  const nav = ROLE_NAV[role]
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -117,6 +112,8 @@ export function Layout() {
             <p>Alles wat je in deze demo doet, blijft in je eigen browser. Vul geen echte gegevens in.</p>
             <p>
               <Link to="/over">Over dit project</Link>
+              {' · '}
+              <Link to="/testverslag">Testverslag</Link>
               {' · '}
               <a href={REPO_URL} rel="noreferrer">
                 Broncode op GitHub

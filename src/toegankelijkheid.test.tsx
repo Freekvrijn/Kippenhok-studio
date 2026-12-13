@@ -12,7 +12,6 @@ import { VERZONNEN_CONTACT } from './customer/AanvraagPage'
  * jsdom kan geen kleurcontrast meten. Dat is apart in headless Chrome gecontroleerd (zie het testverslag).
  */
 const PAGINAS = [
-  '/',
   '/advies',
   '/samenstellen?stap=1',
   '/samenstellen?stap=3',

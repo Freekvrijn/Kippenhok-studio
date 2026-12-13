@@ -35,8 +35,8 @@ export function OffertePage() {
           Er is in deze browser geen aanvraag met nummer {ref}. Aanvragen staan alleen in de browser waarin je ze hebt
           gemaakt. Na "Demo resetten" zijn ze weg.
         </p>
-        <Link to="/" className="btn btn-primary">
-          Naar de startpagina
+        <Link to="/advies" className="btn btn-primary">
+          Naar Advies
         </Link>
       </div>
     )
@@ -145,8 +145,8 @@ export function OffertePage() {
         <button type="button" className="btn" onClick={() => window.print()}>
           Afdrukken
         </button>
-        <Link to="/" className="btn">
-          Naar de startpagina
+        <Link to="/advies" className="btn">
+          Naar Advies
         </Link>
       </div>
     </article>

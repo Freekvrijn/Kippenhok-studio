@@ -9,7 +9,7 @@ export interface RoleInfo {
 
 /** Demo-rollen. Er is geen echte inlog: je kiest zelf vanuit welke rol je kijkt. */
 export const ROLES: readonly RoleInfo[] = [
-  { id: 'klant', label: 'Klant', home: '/', uitleg: 'Advies vragen, een hok samenstellen en een offerte aanvragen.' },
+  { id: 'klant', label: 'Klant', home: '/advies', uitleg: 'Advies vragen, een hok samenstellen en een offerte aanvragen.' },
   {
     id: 'medewerker',
     label: 'Medewerker',

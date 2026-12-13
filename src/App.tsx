@@ -1,4 +1,4 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AanvragenPage } from './backoffice/AanvragenPage'
 import { BeheerPage } from './backoffice/BeheerPage'
 import { ControlePage } from './backoffice/ControlePage'
@@ -7,7 +7,6 @@ import { AanvraagPage } from './customer/AanvraagPage'
 import { AdviesPage } from './customer/AdviesPage'
 import { ConfiguratorPage } from './customer/ConfiguratorPage'
 import { OffertePage } from './customer/OffertePage'
-import { StartPage } from './customer/StartPage'
 import { NietGevondenPage } from './pages/NietGevondenPage'
 import { OverPage } from './pages/OverPage'
 import { TestverslagPage } from './pages/TestverslagPage'
@@ -22,7 +21,8 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<StartPage />} />
+          {/* Geen startpagina: de opdracht is advies en samenstellen (Freek, 13 december 2026). */}
+          <Route index element={<Navigate to="/advies" replace />} />
           <Route path="advies" element={<AdviesPage />} />
           <Route path="samenstellen" element={<ConfiguratorPage />} />
           <Route path="aanvraag" element={<AanvraagPage />} />

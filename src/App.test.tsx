@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -41,10 +41,20 @@ describe('demo-melding en vindbaarheid', () => {
 })
 
 describe('demo-rollen', () => {
-  it('start als klant', () => {
+  it('start als klant op Advies, zonder startpagina', async () => {
     openPagina('/')
     expect(screen.getByRole('radio', { name: 'Klant' })).toBeChecked()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stel zelf je kippenhok samen')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Advies' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/advies')
+  })
+
+  it('het menu van de klant heeft alleen Advies en Samenstellen, de rest staat onderaan', () => {
+    openPagina('/advies')
+    const menu = screen.getByRole('navigation', { name: 'Hoofdmenu' })
+    expect(within(menu).getAllByRole('link').map((l) => l.textContent)).toEqual(['Advies', 'Samenstellen'])
+    const voet = screen.getByRole('contentinfo')
+    expect(within(voet).getByRole('link', { name: 'Testverslag' })).toBeInTheDocument()
+    expect(within(voet).getByRole('link', { name: 'Over dit project' })).toBeInTheDocument()
   })
 
   it('wisselt naar de medewerker en de beheerder', async () => {

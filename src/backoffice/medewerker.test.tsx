@@ -340,6 +340,6 @@ describe('menu van de medewerker', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     openPagina('/medewerker')
     const menu = screen.getByRole('navigation', { name: 'Hoofdmenu' })
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Aanvragen', 'Logboek', 'Testverslag', 'Over dit project'])
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Aanvragen', 'Logboek'])
   })
 })

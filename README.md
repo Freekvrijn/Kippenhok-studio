@@ -46,7 +46,7 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 | Map | Inhoud |
 | --- | --- |
 | `src/core` | Configuratieschema, regelmotor, prijsmotor en de plek van het nachthok (`placement.ts`). Puur TypeScript, met 18 golden cases. |
-| `src/customer` | Schermen voor de klant: start, advies-chat, configurator, aanvraag en offertepagina |
+| `src/customer` | Schermen voor de klant: advies-chat, configurator, aanvraag en offertepagina. Er is geen startpagina, `/` gaat naar Advies |
 | `src/backoffice` | Schermen voor medewerker en beheerder: inbox, controleweergave, logboek en beheer |
 | `src/ai` | AI-laag: interface `LLMProvider`, de tools uit bijlage D, de demo-AI en de controle op getallen |
 | `src/ui` | Gedeelde onderdelen en design tokens |
