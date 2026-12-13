@@ -6,7 +6,7 @@ import { GOLDEN_CASES, type GoldenCase } from '../core/golden/prijs.golden'
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
 /** Stand van de geautomatiseerde toetsen. Bijwerken als er toetsen bijkomen. */
-export const TOETSEN = { aantal: 234, datum: '13 december 2026' }
+export const TOETSEN = { aantal: 235, datum: '13 december 2026' }
 
 /** De prijsmotor rekent hier echt, in jouw browser. De verwachte uitkomst is met de hand uitgerekend. */
 function uitkomst(g: GoldenCase): PriceResult {
@@ -233,22 +233,37 @@ export function TestverslagPage() {
             </tbody>
           </table>
         </div>
-        <p>Nog niet goed, gezien in dezelfde tests:</p>
+        <p>Gezien in dezelfde tests, en wat ermee gebeurde:</p>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            Gemini zette een keer zelf zwaar gaas in het ontwerp, waardoor het boven het budget kwam. Het zei dat wel
-            eerlijk. Met versie 3 gebeurde dit ook. Versie 4 zegt dat alleen de klant extra&apos;s kiest, maar het gebeurde
-            daarna nog 1 van de 3 keer.
+            Gemini zette zelf zwaar gaas in het ontwerp, waardoor het boven het budget kwam. Het zei dat wel eerlijk. Met
+            versie 3 en 4 elk een keer. Versie 4 zegt dat alleen de klant extra&apos;s kiest. In de 9 runs met versie 5
+            niet meer gezien.
           </li>
           <li>
-            Bij &quot;een kleine tuin&quot; gaf Gemini zelf een breedte van 3 meter door aan de tool. Het ontwerp veranderde daar
-            niet door, maar het is een verzonnen maat.
+            Gemini verzon maten. Van &quot;een kleine tuin&quot; maakte het een tuin van 4 bij 3 meter en een ren van 12 m², en
+            dan werd de prijs €&nbsp;764,96 in plaats van €&nbsp;781,90. Opgelost in de code: de browser neemt een maat of
+            aantal alleen over als de klant dat getal zelf noemde.
           </li>
           <li>
-            De controle op getallen leest alleen cijfers. Een keer schreef Gemini &quot;twaalf vierkante meter&quot;. Dat klopte
-            met de ren, maar het is niet gecontroleerd.
+            Gemini schreef getallen in woorden, een keer zelfs de prijs (&quot;zeven honderd eenentachtig euro&quot;). Die las
+            de controle niet. Nu houdt de controle tientallen, honderd, duizend en &quot;komma&quot; in woorden tegen, en vraagt
+            de prompt (versie 6) om cijfers. Twee tot en met twaalf in woorden wordt nog niet gecontroleerd.
+          </li>
+          <li>
+            Met versie 5 hield de controle 2 van de 6 keer het tweede antwoord tegen. Welk getal het was, is niet gezien.
+            Met versie 6 in 3 runs niet.
+          </li>
+          <li>
+            Een keer deed Gemini 5 tool-rondes achter elkaar, de grens. Toen antwoordde de AI-demo, met dat label erbij.
+            De grens is nu 8.
           </li>
         </ul>
+        <p>
+          Knop &quot;Vraag de AI&quot; in de configurator, live getest bij stap 3 (Familiehok, 6 kippen) en stap 4 (Starterhok, 3
+          kippen). Gemini las het ontwerp met get_configuration, maakte geen nieuw voorstel, noemde de blokkades en gaf
+          dezelfde prijs als de configurator (€&nbsp;794,49 en €&nbsp;608,29).
+        </p>
       </section>
 
       <section aria-labelledby="toetsen-titel" className="space-y-3">

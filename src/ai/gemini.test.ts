@@ -111,6 +111,15 @@ describe('Gemini via de Worker', () => {
     expect(worker.bodies[0]!.contents.at(-1)!.parts[0]!.text).toBe('Ik ben in de configurator bij stap 2: Ren. Kijk je mee?')
   })
 
+  it('mag zonder instelling minstens 6 tool-rondes doen voor één antwoord', async () => {
+    const ronde = () => model([{ functionCall: { name: 'get_price', args: {}, id: 'r' } }])
+    const worker = nepWorker([ronde, ronde, ronde, ronde, ronde, ronde, () => model([{ text: 'Klaar.' }])])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant } = await beurt(provider, 'Wat kost het?')
+    expect(assistant.provider).toBe('gemini')
+    expect(assistant.text).toBe('Klaar.')
+  })
+
   it('neemt geen maat over die de klant niet zelf noemde', async () => {
     const verzonnen = { animals: { count_now: 4 }, space: { available_w_mm: 4000, available_d_mm: 3000 }, run_area_m2: 12 }
     const worker = nepWorker([

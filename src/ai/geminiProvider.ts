@@ -22,7 +22,7 @@ export interface GeminiProviderOptions {
   fetchFn?: typeof fetch
   /** Hoe lang één aanroep van de Worker mag duren. */
   timeoutMs?: number
-  /** Hoe vaak Gemini achter elkaar tools mag aanroepen voor één antwoord. */
+  /** Hoe vaak Gemini achter elkaar tools mag aanroepen voor één antwoord. Was 5, maar live deed Gemini er soms 5 (13 december). */
   maxSteps?: number
 }
 
@@ -125,7 +125,7 @@ function isContent(value: unknown): value is GeminiContent {
   return (c.role === 'model' || c.role === 'user') && Array.isArray(c.parts)
 }
 
-export function createGeminiProvider({ endpoint, fetchFn, timeoutMs = 20_000, maxSteps = 5 }: GeminiProviderOptions): LLMProvider {
+export function createGeminiProvider({ endpoint, fetchFn, timeoutMs = 20_000, maxSteps = 8 }: GeminiProviderOptions): LLMProvider {
   const doFetch = fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args))
 
   async function callWorker(contents: GeminiContent[]): Promise<GeminiContent> {

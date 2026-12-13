@@ -52,7 +52,7 @@ Elke push naar `main` start de workflow [Toetsen en uitrol](.github/workflows/de
 | `src/ui` | Gedeelde onderdelen en design tokens |
 | `src/three` | 3D-studio met three.js, gebaseerd op het prototype van Jorn. Je bouwt stap voor stap: per stap is alleen het onderdeel van die stap te slepen. Rekenwerk in `opstelling.ts`, modellen in `bouw.ts`, de motor in `HokStudio.ts` |
 | `src/app` | Rollen en opslag van de demo (Zustand, alles met het voorvoegsel `hokstudio:`), met de twee klaargezette aanvragen in `seeds.ts` |
-| `worker` | Cloudflare Worker naar Gemini (ronde 6). Nog niet uitgerold. De sleutel staat alleen als Worker-geheim. Stappen in `docs/STATUS.md` |
+| `worker` | Cloudflare Worker naar Gemini (ronde 6). Live sinds 13 december, uitrollen met `npx wrangler deploy` in deze map. De sleutel staat alleen als Worker-geheim. Stappen in `docs/STATUS.md` |
 | `docs` | PRD, besluiten (ADR) en status |
 
 ## Docs
