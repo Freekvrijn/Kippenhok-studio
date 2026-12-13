@@ -77,7 +77,7 @@ describe('B1: de prijs is in chat, configurator en offerte op de cent gelijk', (
     expect(screen.getAllByText('AI-demo').length).toBeGreaterThan(1)
 
     await user.click(screen.getByRole('button', { name: 'Open in de configurator' }))
-    expect(await screen.findByText('Dit ontwerp komt uit het advies van de AI-demo. Je kunt alles aanpassen.')).toBeInTheDocument()
+    expect(await screen.findByText('Dit ontwerp komt uit het advies van de AI. Je kunt alles aanpassen.')).toBeInTheDocument()
     expect(screen.getByTestId('prijs-totaal').textContent).toBe(kaartPrijs)
   })
 })
@@ -320,5 +320,26 @@ describe('stap Nachthok: de plek van het nachthok', () => {
     openPagina(`/offerte/${inquiry.ref}`)
     expect(screen.getByText('Achter de ren, linkerkanten gelijk')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Plek van het nachthok: achter de ren, linkerkanten gelijk\. Samen 2 × 4,2 m\./ })).toBeInTheDocument()
+  })
+})
+
+describe('Vraag de AI in de configurator', () => {
+  it('opent de chat met het eigen ontwerp en de stap, en de prijs is gelijk aan de configurator', async () => {
+    const user = userEvent.setup()
+    useStudioStore.getState().setDesign(defaultConfiguration('DEMO-FAMILIE', 6), 'configurator')
+    const ontwerp = useStudioStore.getState().design!
+    openPagina('/samenstellen?stap=3')
+
+    await user.click(screen.getByRole('button', { name: 'Vraag de AI' }))
+    const vraag = 'Ik ben in de configurator bij stap 3: Nachthok. Kijk je mee?'
+    // Testing Library maakt van de vaste spatie in het bedrag een gewone spatie.
+    const prijsregel = `De indicatieprijs is nu ${totaal(ontwerp)} inclusief btw.`.replace(/\s/g, ' ')
+    expect(await screen.findByText(prijsregel)).toBeInTheDocument()
+    expect(screen.getAllByText(vraag)).toHaveLength(1)
+    expect(screen.queryByTestId('wachtend')).not.toBeInTheDocument()
+    expect(window.location.hash).toBe('#/advies')
+    // Het gesprek werkt met het ontwerp uit de configurator, en de configurator zelf is niet veranderd.
+    expect(useStudioStore.getState().chat.session.config).toEqual(ontwerp)
+    expect(useStudioStore.getState().design).toEqual(ontwerp)
   })
 })

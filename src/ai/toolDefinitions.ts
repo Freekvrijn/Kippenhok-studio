@@ -68,6 +68,12 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     parameters: { type: 'object', properties: { component_id: { type: 'string' } }, required: ['component_id'] },
   },
   {
+    name: 'get_configuration',
+    description:
+      "Lees het ontwerp van de sessie: model, aantal kippen, maten, plek van het nachthok, dak, gaas, kleur, nestkasten, zitstokken, extra's en bezorging. Verandert niets.",
+    parameters: { type: 'object', properties: {} },
+  },
+  {
     name: 'suggest_configuration',
     description:
       'Maak een voorlopig ontwerp op basis van het klantprofiel. Gebruikt vaste regels, geen vrije prijzen. Het ontwerp wordt het ontwerp van de sessie.',

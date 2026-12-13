@@ -4,6 +4,7 @@
  */
 export * from './types'
 export { MAX_MESSAGE_LENGTH, runChatTurn, welcomeMessage } from './chat'
+export { CONFIGURATOR_QUESTION, configuratorQuestion } from './configurator'
 export { demoProvider, emptyProfile, emptySession } from './demoProvider'
 export { BLOCKED_TEXT, checkNumbers } from './guard'
 export { maskPersonalData } from './privacy'

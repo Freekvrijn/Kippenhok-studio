@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { configuratorQuestion } from '../ai'
 import { useStudioStore } from '../app/studioStore'
 import { usePageTitle } from '../app/usePageTitle'
 import {
@@ -143,6 +144,9 @@ export function ConfiguratorPage() {
   const redo = useStudioStore((s) => s.redo)
   const kanOngedaan = useStudioStore((s) => s.history.past.length > 0)
   const kanOpnieuw = useStudioStore((s) => s.history.future.length > 0)
+  const chat = useStudioStore((s) => s.chat)
+  const setChat = useStudioStore((s) => s.setChat)
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const titelRef = useRef<HTMLHeadingElement>(null)
   const eersteKeer = useRef(true)
@@ -171,6 +175,12 @@ export function ConfiguratorPage() {
 
   function fix(f: Fix) {
     setDesign(applyFix(design, f), source ?? 'configurator')
+  }
+
+  /** Zet het ontwerp in het gesprek en opent de chat met de vraag bij welke stap de klant is. */
+  function vraagDeAi() {
+    setChat(chat.messages, { ...chat.session, config: structuredClone(design), misunderstood: 0 })
+    navigate('/advies', { state: { vraag: configuratorQuestion(stap, STAPPEN[stap - 1]!.titel) } })
   }
 
   function naarStap(n: number) {
@@ -212,7 +222,7 @@ export function ConfiguratorPage() {
         <p className="eyebrow">Klant</p>
         <h1 className="text-3xl font-bold">Stel je hok samen</h1>
         {source === 'chat' ? (
-          <p className="max-w-2xl text-muted">Dit ontwerp komt uit het advies van de AI-demo. Je kunt alles aanpassen.</p>
+          <p className="max-w-2xl text-muted">Dit ontwerp komt uit het advies van de AI. Je kunt alles aanpassen.</p>
         ) : (
           <p className="max-w-2xl text-muted">Kies stap voor stap. De prijs en de meldingen rekenen direct mee.</p>
         )}
@@ -271,9 +281,14 @@ export function ConfiguratorPage() {
 
         <div className="min-w-0 space-y-6">
           <section aria-labelledby="stap-titel" className="card space-y-5">
-            <h2 id="stap-titel" ref={titelRef} tabIndex={-1} className="text-xl font-bold">
-              Stap {stap} van {STAPPEN.length}: {STAPPEN[stap - 1]!.titel}
-            </h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 id="stap-titel" ref={titelRef} tabIndex={-1} className="text-xl font-bold">
+                Stap {stap} van {STAPPEN.length}: {STAPPEN[stap - 1]!.titel}
+              </h2>
+              <button type="button" className="btn" onClick={vraagDeAi}>
+                Vraag de AI
+              </button>
+            </div>
 
             {stap === 1 ? (
               <>

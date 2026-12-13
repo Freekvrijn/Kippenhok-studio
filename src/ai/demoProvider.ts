@@ -1,4 +1,5 @@
 import { findModel, formatNumber, type Configuration } from '../core'
+import { CONFIGURATOR_QUESTION } from './configurator'
 import { parseNumber, wordsToDigits } from './text'
 import { currentFixes, getPriceTool, runTool, suggestConfiguration, validateTool, type ToolContext } from './tools'
 import type {
@@ -316,6 +317,41 @@ function propose(turn: Turn, ack: string[]): ProviderOutput {
   return out
 }
 
+/**
+ * Korte tip per stap van de configurator, voor de knop "Vraag de AI". Dezelfde volgorde als STAPPEN in
+ * ConfiguratorPage. Bewust zonder getallen: die komen alleen uit de tools.
+ */
+const STEP_TIPS: Record<number, string> = {
+  1: 'Kies een model dat past bij het aantal kippen, ook als het er later meer worden.',
+  2: 'Een grotere ren geeft je kippen meer ruimte. Zwaar gaas houdt een vos of marter beter tegen.',
+  3: 'Sleep het nachthok in 3D tegen of in de ren. Kies je een andere maat dan standaard, dan komt er een maatwerktoeslag bij.',
+  4: 'Een dak met isolatie houdt het nachthok warmer in de winter. Voor kleur op maat bepaalt een medewerker de prijs.',
+  5: "Hier kies je nestkasten, zitstokken en extra's. De regels voor inrichting controleren of het genoeg is.",
+  6: 'Montage kan alleen als we het hok bezorgen. Haal je het zelf op, dan betaal je geen bezorgkosten.',
+  7: 'Klopt alles? Vraag dan een offerte aan. Een medewerker controleert hem voordat je hem krijgt.',
+}
+
+/** Kijkt mee met het ontwerp uit de configurator: tip voor de stap, meldingen en prijs. Geen nieuw voorstel. */
+function lookAlong(turn: Turn, step: number): ProviderOutput {
+  if (!turn.session.config) return ask(turn, ['Ik zie nog geen ontwerp.'])
+  turn.call('get_configuration')
+  const v = turn.call<Validation>('validate_configuration')
+  const price = turn.call<Price>('get_price')
+  const lines = [STEP_TIPS[step] ?? 'Ik kijk mee met je ontwerp.']
+  const blocks = v.meldingen.filter((m) => m.niveau === 'blokkade')
+  const warnings = v.meldingen.filter((m) => m.niveau === 'waarschuwing')
+  if (blocks.length > 0) lines.push(`Er is een blokkade. ${blocks.map((m) => m.melding).join(' ')}`)
+  if (warnings.length > 0) lines.push(`Let op. ${warnings.map((m) => m.melding).join(' ')}`)
+  if (blocks.length === 0 && warnings.length === 0) lines.push('In je ontwerp zie ik geen blokkade of waarschuwing.')
+  lines.push(
+    price.ok
+      ? `De indicatieprijs is nu ${price.totaal_incl} inclusief btw.`
+      : `Ik kan nu geen prijs geven. ${price.problemen.join(' ')}`,
+  )
+  const fixes = [...blocks, ...warnings].flatMap((m) => m.herstel).slice(0, 2)
+  return turn.done(lines.join('\n\n'), { quickReplies: [...fixes, 'Vraag een medewerker'] })
+}
+
 function ask(turn: Turn, ack: string[]): ProviderOutput {
   const step = nextStep(turn.session)
   if (step === null || turn.session.config) return propose(turn, ack)
@@ -336,6 +372,12 @@ async function reply(input: ProviderInput): Promise<ProviderOutput> {
     if (fix.fix.action === 'set_animals') session.profile.animals = { count_now: fix.fix.to, count_future: null }
     session.misunderstood = 0
     return describe(turn, [`Aangepast: ${result.toegepast ?? fix.fix.label}.`])
+  }
+
+  const fromConfigurator = input.message.trim().match(CONFIGURATOR_QUESTION)
+  if (fromConfigurator) {
+    session.misunderstood = 0
+    return lookAlong(turn, Number(fromConfigurator[1]))
   }
 
   if (matches(INTENTS.injection)) {

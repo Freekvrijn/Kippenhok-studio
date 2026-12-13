@@ -19,6 +19,7 @@ import {
   type Model,
   type RuleResult,
 } from '../core'
+import { designRows } from '../ui/labels'
 import type { CustomerProfile, ToolCall, ToolName } from './types'
 
 export { TOOL_DEFINITIONS } from './toolDefinitions'
@@ -166,6 +167,19 @@ export function suggestConfiguration(profile: CustomerProfile, ctx: ToolContext)
   }
 }
 
+// ---------- get_configuration ----------
+
+/** Het ontwerp van de sessie, met dezelfde labels en schrijfwijze als de samenvatting in de configurator. */
+export function getConfigurationTool(ctx: ToolContext) {
+  if (!ctx.config) return { ok: false as const, reden: 'Er is nog geen ontwerp.' }
+  const { run } = ctx.config.dimensions
+  return {
+    ok: true as const,
+    ontwerp: Object.fromEntries(designRows(ctx.config).map((row) => [row.label, row.value])),
+    ren_oppervlak_m2: formatNumber((run.w * run.d) / 1_000_000),
+  }
+}
+
 // ---------- validate_configuration en apply_fix ----------
 
 function describeResult(r: RuleResult) {
@@ -299,6 +313,9 @@ export function runTool(name: ToolName, input: unknown, ctx: ToolContext): ToolC
   switch (name) {
     case 'suggest_configuration':
       output = suggestConfiguration(args.profile as CustomerProfile, ctx)
+      break
+    case 'get_configuration':
+      output = getConfigurationTool(ctx)
       break
     case 'validate_configuration':
       output = validateTool(ctx)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_WELFARE_SET, formatEuro, priceConfiguration } from '../core'
+import { DEFAULT_WELFARE_SET, defaultConfiguration, findModel, formatEuro, priceConfiguration } from '../core'
 import { BASIS } from '../core/golden/prijs.golden'
 import { runChatTurn } from './chat'
 import { demoProvider, emptySession } from './demoProvider'
@@ -7,6 +7,8 @@ import { BLOCKED_TEXT, checkNumbers } from './guard'
 import { maskPersonalData } from './privacy'
 import { getPriceTool, runTool, suggestConfiguration, type ToolContext } from './tools'
 import type { ChatMessage, ChatSession, LLMProvider } from './types'
+import { configuratorQuestion } from './configurator'
+import { designRows } from '../ui/labels'
 
 const NOW = () => '2026-12-10T12:00:00Z'
 
@@ -296,5 +298,49 @@ describe('afschermen van persoonsgegevens (R3)', () => {
       now: NOW,
     })
     expect(result.user.text).toBe('Mijn mail is [E-MAIL]')
+  })
+})
+
+describe('Vraag de AI vanuit de configurator', () => {
+  it('get_configuration geeft het ontwerp met dezelfde labels als de samenvatting in de configurator', () => {
+    const output = runTool('get_configuration', {}, { config: BASIS, welfareSet: DEFAULT_WELFARE_SET, now: NOW }).output as {
+      ok: boolean
+      ontwerp: Record<string, string>
+    }
+    expect(output.ok).toBe(true)
+    expect(Object.keys(output.ontwerp)).toEqual(designRows(BASIS).map((r) => r.label))
+    expect(output.ontwerp.Model).toBe(findModel(BASIS.model_id)!.name)
+    expect(runTool('get_configuration', {}, { config: null, welfareSet: DEFAULT_WELFARE_SET, now: NOW }).output).toMatchObject({ ok: false })
+  })
+
+  it('de demo-AI kijkt mee met het eigen ontwerp, zonder nieuw voorstel', async () => {
+    const config = defaultConfiguration('DEMO-STARTER', 4)
+    const prijs = priceConfiguration(config)
+    if (!prijs.ok) throw new Error('verwacht een prijs')
+    const { assistant, session } = await runChatTurn(demoProvider, {
+      message: configuratorQuestion(3, 'Nachthok'),
+      history: [],
+      session: { ...emptySession(), config },
+      welfareSet: DEFAULT_WELFARE_SET,
+      now: NOW,
+    })
+    expect(assistant.blocked).toBe(false)
+    expect(assistant.tools).toEqual(['get_configuration', 'validate_configuration', 'get_price'])
+    expect(assistant.text).toContain('Sleep het nachthok in 3D')
+    expect(assistant.text).toContain(`De indicatieprijs is nu ${formatEuro(prijs.breakdown.total_incl_cents)} inclusief btw.`)
+    expect(assistant.card).toBeUndefined()
+    expect(session.config).toEqual(config)
+  })
+
+  it('zonder ontwerp begint de demo-AI met de vragen', async () => {
+    const { assistant } = await runChatTurn(demoProvider, {
+      message: configuratorQuestion(1, 'Model en kippen'),
+      history: [],
+      session: emptySession(),
+      welfareSet: DEFAULT_WELFARE_SET,
+      now: NOW,
+    })
+    expect(assistant.text).toContain('Ik zie nog geen ontwerp.')
+    expect(assistant.text).toContain('Hoeveel kippen')
   })
 })

@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { MAX_MESSAGE_LENGTH, chooseProvider, providerLabel, runChatTurn, welcomeMessage, type ChatMessage, type ProposalCard } from '../ai'
+import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  MAX_MESSAGE_LENGTH,
+  chooseProvider,
+  maskPersonalData,
+  providerLabel,
+  runChatTurn,
+  welcomeMessage,
+  type ChatMessage,
+  type ProposalCard,
+} from '../ai'
 import { useStudioStore } from '../app/studioStore'
 import { usePageTitle } from '../app/usePageTitle'
 import { countLabel, countText } from '../ui/labels'
@@ -87,6 +96,7 @@ function Bericht({ message, onOpen }: { message: ChatMessage; onOpen: (card: Pro
 export function AdviesPage() {
   usePageTitle('Advies')
   const navigate = useNavigate()
+  const location = useLocation()
   const chat = useStudioStore((s) => s.chat)
   const welfareSet = useStudioStore((s) => s.welfareSet)
   const setChat = useStudioStore((s) => s.setChat)
@@ -96,18 +106,22 @@ export function AdviesPage() {
   const [welkom] = useState(() => welcomeMessage(provider))
   const [tekst, setTekst] = useState('')
   const [bezig, setBezig] = useState(false)
+  /** Het bericht dat net is verstuurd, zolang het antwoord nog niet binnen is. Al afgeschermd. */
+  const [wachtend, setWachtend] = useState<string | null>(null)
   const eindeRef = useRef<HTMLDivElement>(null)
+  const vraagVerstuurd = useRef(false)
 
   const messages = chat.messages.length > 0 ? chat.messages : [welkom]
   const laatste = messages.at(-1)
 
   useEffect(() => {
-    if (chat.messages.length > 0) eindeRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [chat.messages.length])
+    if (chat.messages.length > 0 || wachtend) eindeRef.current?.scrollIntoView?.({ block: 'end' })
+  }, [chat.messages.length, wachtend])
 
   async function verstuur(bericht: string) {
     if (!bericht.trim() || bezig) return
     setBezig(true)
+    setWachtend(maskPersonalData(bericht.trim()).text)
     const result = await runChatTurn(provider, { message: bericht, history: messages, session: chat.session, welfareSet })
     setChat([...messages, result.user, result.assistant], result.session)
     if (result.assistant.blocked) {
@@ -121,9 +135,21 @@ export function AdviesPage() {
     if (result.assistant.escalated) {
       log({ actor: 'ai', action: 'doorverwezen naar een medewerker', ref: null, detail: 'Via de advies-chat. In de demo wordt niets verstuurd.' })
     }
+    setWachtend(null)
     setTekst('')
     setBezig(false)
   }
+
+  // De knop "Vraag de AI" in de configurator stuurt een vaste vraag mee. Die gaat één keer weg, ook na verversen niet opnieuw.
+  useEffect(() => {
+    const vraag = (location.state as { vraag?: unknown } | null)?.vraag
+    if (typeof vraag !== 'string' || vraagVerstuurd.current) return
+    vraagVerstuurd.current = true
+    navigate(location.pathname, { replace: true, state: null })
+    void verstuur(vraag)
+    // Alleen bij het openen van de pagina.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -157,6 +183,19 @@ export function AdviesPage() {
           {messages.map((m) => (
             <Bericht key={m.id} message={m} onOpen={openInConfigurator} />
           ))}
+          {wachtend ? (
+            <>
+              <li className="flex justify-end">
+                <div className="max-w-[85%] rounded-card rounded-br-sm bg-accent px-4 py-3 text-on-accent">
+                  <p className="sr-only">Jij:</p>
+                  <p className="whitespace-pre-line">{wachtend}</p>
+                </div>
+              </li>
+              <li className="flex" data-testid="wachtend">
+                <p className="text-sm text-muted">De assistent denkt na...</p>
+              </li>
+            </>
+          ) : null}
         </ol>
       </div>
       <div ref={eindeRef} />

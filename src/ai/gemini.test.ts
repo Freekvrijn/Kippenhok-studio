@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_WELFARE_SET, formatEuro, priceConfiguration } from '../core'
+import { DEFAULT_WELFARE_SET, defaultConfiguration, formatEuro, priceConfiguration } from '../core'
+import { configuratorQuestion } from './configurator'
 import { createGeminiProvider, chooseProvider, normalizeProfile, withFallback } from './geminiProvider'
 import { demoProvider, emptyProfile, emptySession } from './demoProvider'
 import { runChatTurn, welcomeMessage } from './chat'
@@ -89,6 +90,25 @@ describe('Gemini via de Worker', () => {
     expect(uitvoer.binnen_budget).toBe(false)
     expect(Object.keys(uitvoer).filter((k) => k.includes('budget'))).toEqual(['binnen_budget'])
     expect(assistant.blocked).toBe(false)
+  })
+
+  it('leest bij Vraag de AI het eigen ontwerp met get_configuration, zonder nieuw voorstel', async () => {
+    const config = defaultConfiguration('DEMO-FAMILIE', 6)
+    const worker = nepWorker([
+      () => model([{ functionCall: { name: 'get_configuration', args: {}, id: 'g1' } }]),
+      (contents) => model([{ text: `Je hebt het ${(laatsteToolUitvoer(contents).ontwerp as Record<string, string>).Model}.` }]),
+    ])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant, session } = await runChatTurn(provider, {
+      message: configuratorQuestion(2, 'Ren'),
+      history: [welcomeMessage(provider)],
+      session: { ...emptySession(), config },
+      welfareSet: DEFAULT_WELFARE_SET,
+    })
+    expect(assistant.text).toBe('Je hebt het Familiehok.')
+    expect(assistant.card).toBeUndefined()
+    expect(session.config).toEqual(config)
+    expect(worker.bodies[0]!.contents.at(-1)!.parts[0]!.text).toBe('Ik ben in de configurator bij stap 2: Ren. Kijk je mee?')
   })
 
   it('stuurt geen e-mailadres of telefoonnummer naar de Worker (R3)', async () => {

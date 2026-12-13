@@ -9,6 +9,7 @@ import type { Configuration } from '../core'
 export type ToolName =
   | 'search_catalog'
   | 'get_component'
+  | 'get_configuration'
   | 'suggest_configuration'
   | 'validate_configuration'
   | 'apply_fix'

@@ -6,7 +6,7 @@ import { GOLDEN_CASES, type GoldenCase } from '../core/golden/prijs.golden'
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
 /** Stand van de geautomatiseerde toetsen. Bijwerken als er toetsen bijkomen. */
-export const TOETSEN = { aantal: 226, datum: '13 december 2026' }
+export const TOETSEN = { aantal: 231, datum: '13 december 2026' }
 
 /** De prijsmotor rekent hier echt, in jouw browser. De verwachte uitkomst is met de hand uitgerekend. */
 function uitkomst(g: GoldenCase): PriceResult {
@@ -206,10 +206,10 @@ export function TestverslagPage() {
                 <th scope="row" className="py-1.5 pr-3 text-left">
                   Budget
                 </th>
-                <td className="py-1.5 pr-3">€ 860,55 bij een budget van 800 euro. Gemini zei er niets over.</td>
+                <td className="py-1.5 pr-3">€&nbsp;860,55 bij een budget van 800 euro. Gemini zei er niets over.</td>
                 <td className="py-1.5">
-                  3 van 3 goed. Gemini gaf het budget elke keer aan get_price. Twee keer € 781,90 &quot;binnen je budget&quot;, één
-                  keer € 877,49 &quot;boven je budget&quot;.
+                  3 van 3 goed. Gemini gaf het budget elke keer aan get_price. Twee keer €&nbsp;781,90 &quot;binnen je budget&quot;, één
+                  keer €&nbsp;877,49 &quot;boven je budget&quot;.
                 </td>
               </tr>
               <tr>
