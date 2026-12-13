@@ -34,6 +34,15 @@ describe('controle op getallen (B2)', () => {
     expect(result.checked).toBe(1)
   })
 
+  it('houdt een bedrag of maat voluit in woorden tegen', () => {
+    const prijs = checkNumbers('De prijs is zeven honderd eenentachtig euro en negentig cent.', { toolOutputs: [], userTexts: [] })
+    expect(prijs.ok).toBe(false)
+    expect(prijs.problems.map((p) => p.found)).toEqual(['honderd', 'eenentachtig', 'negentig'])
+    expect(checkNumbers('Een nachthok van één komma vijf meter.', { toolOutputs: [], userTexts: [] }).ok).toBe(false)
+    // Gewone woorden en kleine aantallen blijven gewoon door.
+    expect(checkNumbers('Je vier kippen hebben een eenvoudig hok nodig.', { toolOutputs: [], userTexts: [] }).ok).toBe(true)
+  })
+
   it('houdt een verzonnen bedrag tegen', () => {
     const result = checkNumbers('Het hok kost € 499,00.', { toolOutputs: [prijs], userTexts: [] })
     expect(result.ok).toBe(false)

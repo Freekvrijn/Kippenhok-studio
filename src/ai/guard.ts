@@ -69,8 +69,20 @@ export function checkNumbers(text: string, sources: GuardSources): GuardResult {
     if (!allowedNumbers.has(key(parseNumber(match[0])))) problems.push({ found: match[0], kind: 'getal' })
   }
 
+  // Een getal in woorden kan deze controle niet nalopen. In een live test schreef Gemini een prijs voluit
+  // ("zeven honderd eenentachtig euro en negentig cent"). Tientallen, honderd, duizend en "komma" in woorden
+  // houden we daarom tegen. Twee tot en met twaalf in woorden blijft open: dat zijn meestal aantallen.
+  for (const match of text.matchAll(NUMBER_WORDS_PATTERN)) {
+    checked += 1
+    problems.push({ found: match[0], kind: 'getal' })
+  }
+
   return { ok: problems.length === 0, checked, problems }
 }
+
+/** Woorden die alleen voorkomen als iemand een getal voluit schrijft, zoals "eenentachtig" of "één komma vijf". */
+const NUMBER_WORDS_PATTERN =
+  /\p{L}*(?:dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend)\p{L}*|(?<!\p{L})komma(?!\p{L})/giu
 
 /** De tekst die de klant ziet als een antwoord is tegengehouden. Er staat bewust geen enkel getal in. */
 export const BLOCKED_TEXT =

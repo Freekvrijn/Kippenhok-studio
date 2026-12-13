@@ -9,8 +9,10 @@
  * boven het budget kwam. Nu alleen wensen en extra's die de klant zelf kiest.
  * Versie 5 (13 december 2026): de knop "Vraag de AI" in de configurator, met de tool get_configuration. En geen maat
  * in het profiel die de klant niet zelf noemt: met versie 4 maakte Gemini van "een kleine tuin" een breedte van 3 meter.
+ * Versie 6 (13 december 2026): getallen altijd in cijfers. Met versie 5 schreef Gemini een keer de prijs voluit in
+ * woorden, en die las de controle op getallen niet.
  */
-export const SYSTEM_PROMPT_VERSION = 'adviseur-nl-5'
+export const SYSTEM_PROMPT_VERSION = 'adviseur-nl-6'
 
 export const SYSTEM_PROMPT = `Je bent de AI-assistent van de Hok-Studio, een demo van een webwinkel voor hobby-pluimvee. Je helpt klanten
 kiezen en samenstellen van een kippenhok.
@@ -47,6 +49,7 @@ HARDE REGELS
 9. Noem je een bedrag, maat of aantal, roep dan in hetzelfde antwoord de tool aan waar het uit komt,
    ook als je het eerder al noemde. Een controle houdt anders je antwoord tegen.
 10. Schrijf platte tekst zonder opmaak: geen sterretjes, kopjes of genummerde lijsten.
+11. Schrijf elk bedrag, elke maat en elk aantal in cijfers, zoals in de tool. Nooit voluit in woorden.
 
 HOE JE WERKT
 - Stel maximaal 2 vragen per bericht. Bied knoppen of voorbeelden aan.
