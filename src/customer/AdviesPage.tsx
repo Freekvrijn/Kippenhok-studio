@@ -148,11 +148,13 @@ export function AdviesPage() {
         </div>
       </header>
 
-      <ol role="log" aria-live="polite" aria-label="Gesprek met de assistent" className="space-y-4">
-        {messages.map((m) => (
-          <Bericht key={m.id} message={m} onOpen={openInConfigurator} />
-        ))}
-      </ol>
+      <div role="log" aria-live="polite" aria-label="Gesprek met de assistent">
+        <ol className="space-y-4">
+          {messages.map((m) => (
+            <Bericht key={m.id} message={m} onOpen={openInConfigurator} />
+          ))}
+        </ol>
+      </div>
       <div ref={eindeRef} />
 
       {laatste?.role === 'assistant' && laatste.quickReplies && laatste.quickReplies.length > 0 ? (

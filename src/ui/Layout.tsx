@@ -78,11 +78,10 @@ export function Layout() {
         Ga naar de inhoud
       </button>
 
-      <Banner />
-
       <header className="border-b border-line bg-surface">
+        <Banner />
         <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-3 pb-2">
-          <Link to={roleInfo(role).home} className="no-underline" aria-label="Hok-Studio demo, naar de startpagina">
+          <Link to={roleInfo(role).home} className="no-underline">
             <Logo />
           </Link>
           <RoleSwitch />

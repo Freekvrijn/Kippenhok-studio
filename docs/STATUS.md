@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 13 december 2026, na ronde 4 (medewerker en beheer). Volgende stap: ronde 5 (testverslag, "Over dit project", toegankelijkheid).
+Laatst bijgewerkt: 13 december 2026, na ronde 5 (testverslag, "Over dit project", toegankelijkheid). Volgende stap: ronde 6 (Gemini via een Worker) voorbereiden.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -16,8 +16,8 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 2 | Kern: configuratieschema, regelmotor, prijsmotor, 18 golden cases | Af |
 | 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Af |
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Af |
-| 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Volgende stap |
-| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
+| 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Af |
+| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Volgende stap |
 | 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn, met stap voor stap bouwen (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
@@ -152,11 +152,24 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Nieuwe aannames A19 tot en met A22 staan in `OPEN_QUESTIONS.md`.
 - **Live** (13 december): commit `d806d0b`, run 49087120529 groen. Gecontroleerd met `curl`: de pagina, `index-CHtLnIE4.js` (gelijk aan de lokale build, met "Verzenden (demo)" en de klaargezette aanvragen erin) en `index-B97ueVWD.css` geven 200. De live site is niet in een browser doorgeklikt. Dat is gedaan op de lokale build.
 
-## Volgende stap: ronde 5
+## Wat af is (ronde 5, 13 december 2026)
 
-- Testverslag: de handberekening van G01, G02 en G03 naast de uitkomst van de prijsmotor, de golden cases, wat er per acceptatiecriterium getoetst is, en een open plek voor de papieren test.
-- "Over dit project" bijwerken met wat er nu gebouwd en getest is.
-- Controle op toegankelijkheid.
+201 toetsen, waarvan 18 nieuw (`src/pages/pages.test.tsx` en `src/toegankelijkheid.test.tsx`).
+
+- **Testverslag** (`/testverslag`): G01, G02 en G03 met de handberekening naast de uitkomst van de prijsmotor, die in de browser van de bezoeker rekent. Daaronder alle 18 golden cases in een uitklapblok, de stand per acceptatiecriterium B1 tot en met B14 (getoetst, deels of niet gebouwd), de toegankelijkheid en een open plek voor de test met mensen. Het aantal toetsen staat in `TOETSEN` bovenin `TestverslagPage.tsx`: bijwerken als er toetsen bijkomen.
+- **"Over dit project"**: nieuw blok "Wat kun je proberen?" per rol, en een link naar het testverslag. Er staat nog steeds dat er geen nulmeting is en niet met gebruikers getest is.
+- **Toegankelijkheid**:
+  - `axe-core` (dev-afhankelijkheid) draait in een toets op 14 pagina's (WCAG 2.1 A en AA en best practices, zonder kleurcontrast, want jsdom kan dat niet meten). Gevonden en opgelost: de demo-banner stond buiten een landmark (staat nu in de `header`) en de chat had `role="log"` op de `ol` (nu op een `div` eromheen).
+  - Daarna axe-core met kleurcontrast in headless Chrome op dezelfde 14 pagina's, op 390 en 1280 px: kleurcontrast 0 fouten. Wel overal één fout: de `aria-label` van de logolink week af van de zichtbare tekst. Opgelost, daarna 0 fouten op alle 28 combinaties.
+  - Tab nagelopen in de controleweergave en stap 1: eerst "Ga naar de inhoud", daarna alle knoppen en velden, met focusrand. Bekend: het nachthok verplaatsen kan alleen door te slepen.
+  - Niet getest: een echte schermlezer, telefoon of muis.
+- **Bekeken** in headless Chrome: het testverslag op 1280 en 390 px en "Over dit project" op 390 px. Geen horizontaal scrollen, geen fouten in de console.
+
+## Volgende stap: ronde 6 (voorbereiden, zonder account of sleutel)
+
+- Een kleine Cloudflare Worker in `worker/` die Gemini aanroept met `SYSTEM_PROMPT` en `TOOL_DEFINITIONS`. De sleutel alleen als Worker-geheim.
+- Een Gemini-provider in de frontend die via `runChatTurn` loopt en terugvalt op de demo-AI.
+- Testen met een nep-Worker. Niet deployen. Stappenlijst voor Freek onder "Open acties voor Freek".
 
 ## Werkafspraken
 

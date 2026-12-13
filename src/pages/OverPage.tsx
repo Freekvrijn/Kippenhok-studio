@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { usePageTitle } from '../app/usePageTitle'
 
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
@@ -68,6 +69,23 @@ export function OverPage() {
         <p>De AI rekent zelf geen prijs uit en verzint geen maten. Elk getal komt uit de vaste regels.</p>
       </section>
 
+      <section aria-labelledby="proberen" className="space-y-3">
+        <h2 id="proberen" className="text-xl font-bold">
+          Wat kun je proberen?
+        </h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Als klant: advies vragen aan de AI-assistent of zelf een hok samenstellen, met meteen een indicatieprijs, en een
+            offerte aanvragen.
+          </li>
+          <li>
+            Als medewerker: twee klaargezette aanvragen controleren, waarvan één zonder aantal kippen. Goedkeuren of
+            tegenhouden, en pas na goedkeuren verzenden. Daarna ziet de klant de offerte.
+          </li>
+          <li>Als beheerder: de prijslijst bekijken en kiezen welke regels voor dierenwelzijn gelden.</li>
+        </ul>
+      </section>
+
       <section aria-labelledby="demo-of-echt" className="space-y-3">
         <h2 id="demo-of-echt" className="text-xl font-bold">
           Wat is demo en wat is echt?
@@ -85,7 +103,10 @@ export function OverPage() {
           </li>
           <li>Echt is alleen de code zelf. Die staat openbaar op GitHub, met de toetsen erbij.</li>
         </ul>
-        <p>Er is nog geen nulmeting gedaan en er zijn nog geen testresultaten met gebruikers.</p>
+        <p>
+          Er is nog geen nulmeting gedaan en er is nog niet met gebruikers getest. Wat wel getest is, staat in het{' '}
+          <Link to="/testverslag">testverslag</Link>.
+        </p>
       </section>
 
       <section aria-labelledby="uitzoeken" className="space-y-3">
