@@ -255,6 +255,25 @@ describe('tools', () => {
     const call = runTool('get_price', {}, ctx)
     expect(call.output).toMatchObject({ ok: true, totaal_incl: formatEuro(60829), total_incl_cents: 60829 })
   })
+
+  it('get_price vergelijkt met een budget, inclusief btw', () => {
+    const ctx: ToolContext = { config: BASIS, welfareSet: DEFAULT_WELFARE_SET, now: NOW }
+    expect(runTool('get_price', { budget_eur: 600 }, ctx).output).toMatchObject({ binnen_budget: false })
+    expect(runTool('get_price', { budget_eur: 608.29 }, ctx).output).toMatchObject({ binnen_budget: true })
+    expect(runTool('get_price', { budget_eur: 800 }, ctx).output).toMatchObject({ binnen_budget: true })
+    // Zonder bruikbaar budget geen vergelijking.
+    expect(runTool('get_price', {}, ctx).output).not.toHaveProperty('binnen_budget')
+    expect(runTool('get_price', { budget_eur: 'veel' }, ctx).output).not.toHaveProperty('binnen_budget')
+    expect(runTool('get_price', { budget_eur: -5 }, ctx).output).not.toHaveProperty('binnen_budget')
+  })
+
+  it('het budget komt niet in de uitvoer, dus de AI kan het niet als prijs noemen', () => {
+    const ctx: ToolContext = { config: BASIS, welfareSet: DEFAULT_WELFARE_SET, now: NOW }
+    const output = runTool('get_price', { budget_eur: 550 }, ctx).output
+    expect(JSON.stringify(output)).not.toContain('550')
+    const result = checkNumbers('Het hok kost 550 euro.', { toolOutputs: [output], userTexts: ['Mijn budget is 550 euro'] })
+    expect(result.ok).toBe(false)
+  })
 })
 
 describe('afschermen van persoonsgegevens (R3)', () => {

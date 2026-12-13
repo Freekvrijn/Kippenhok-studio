@@ -77,6 +77,20 @@ describe('Gemini via de Worker', () => {
     expect(tweede.at(-1)!.parts[0]!.functionResponse).toMatchObject({ name: 'suggest_configuration', id: 'c1' })
   })
 
+  it('geeft een budget door aan get_price, en Gemini hoort of het voorstel erbinnen valt', async () => {
+    const worker = nepWorker([
+      VOORSTEL_EN_PRIJS[0]!,
+      () => model([{ functionCall: { name: 'get_price', args: { budget_eur: 100 }, id: 'b1' } }]),
+      () => model([{ text: 'Het voorstel valt boven je budget.' }]),
+    ])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { assistant } = await beurt(provider, 'Ik wil 4 kippen, mijn budget is 100 euro')
+    const uitvoer = laatsteToolUitvoer(worker.bodies[2]!.contents)
+    expect(uitvoer.binnen_budget).toBe(false)
+    expect(Object.keys(uitvoer).filter((k) => k.includes('budget'))).toEqual(['binnen_budget'])
+    expect(assistant.blocked).toBe(false)
+  })
+
   it('stuurt geen e-mailadres of telefoonnummer naar de Worker (R3)', async () => {
     const worker = nepWorker(VOORSTEL_EN_PRIJS)
     const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })

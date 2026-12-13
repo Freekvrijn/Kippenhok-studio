@@ -58,7 +58,7 @@ describe('Worker naar Gemini', () => {
     const gemini = nepGemini(Response.json(GEMINI_ANTWOORD))
     await worker.fetch(verzoek(GESPREK), ENV)
     const decl = JSON.parse((gemini.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).tools[0].functionDeclarations
-    expect(decl.find((d: { name: string }) => d.name === 'get_price')).not.toHaveProperty('parameters')
+    expect(decl.find((d: { name: string }) => d.name === 'validate_configuration')).not.toHaveProperty('parameters')
     expect(JSON.stringify(decl)).not.toContain('maximum')
     const profiel = decl.find((d: { name: string }) => d.name === 'suggest_configuration').parameters.properties.profile
     expect(Object.keys(profiel.properties)).toEqual(['animals', 'space', 'run_area_m2', 'wishes', 'delivery'])

@@ -90,8 +90,17 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'get_price',
-    description: 'Bereken de prijs van het ontwerp van de sessie met de prijsmotor. De enige bron voor bedragen.',
-    parameters: { type: 'object', properties: {} },
+    description:
+      'Bereken de prijs van het ontwerp van de sessie met de prijsmotor. De enige bron voor bedragen. Met budget_eur zegt hij ook of het totaal binnen het budget valt.',
+    parameters: {
+      type: 'object',
+      properties: {
+        budget_eur: {
+          type: 'number',
+          description: 'Budget van de klant in euro, inclusief btw. Alleen als de klant zelf een budget noemt.',
+        },
+      },
+    },
   },
   {
     name: 'search_knowledge',

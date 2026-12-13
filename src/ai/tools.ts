@@ -211,17 +211,28 @@ export function applyFixTool(input: { rule_id: string; fix_index: number }, ctx:
 
 // ---------- get_price ----------
 
-/** De enige bron voor bedragen in de chat. Roept dezelfde prijsmotor aan als de configurator en de offerte. */
-export function getPriceTool(ctx: ToolContext) {
+/** Het budget uit get_price in hele centen, of null als het geen bruikbaar bedrag is. */
+function budgetCents(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 1_000_000 ? Math.round(value * 100) : null
+}
+
+/**
+ * De enige bron voor bedragen in de chat. Roept dezelfde prijsmotor aan als de configurator en de offerte.
+ * Met een budget vergelijkt de tool het totaal inclusief btw, zodat de AI dat niet zelf hoeft te doen. Het budget
+ * zelf staat bewust niet in de uitvoer: anders zou de controle op getallen dat bedrag als prijs doorlaten.
+ */
+export function getPriceTool(ctx: ToolContext, input: { budget_eur?: unknown } = {}) {
   const label = priceListLabel(priceList)
   const common = { prijslijst: label, testprijzen: true, bijgewerkt: formatDate(priceList.updated_at) }
   if (!ctx.config) return { ok: false as const, problemen: ['Er is nog geen ontwerp.'], ...common }
   const result = priceConfiguration(ctx.config)
   if (!result.ok) return { ok: false as const, problemen: result.problems.map((p) => p.message), ...common }
   const b = result.breakdown
+  const budget = budgetCents(input.budget_eur)
   return {
     ok: true as const,
     soort: 'indicatieprijs',
+    ...(budget === null ? {} : { binnen_budget: b.total_incl_cents <= budget }),
     totaal_incl: formatEuro(b.total_incl_cents),
     total_incl_cents: b.total_incl_cents,
     subtotaal_excl: formatEuro(b.subtotal_excl_cents),
@@ -296,7 +307,7 @@ export function runTool(name: ToolName, input: unknown, ctx: ToolContext): ToolC
       output = applyFixTool(args as { rule_id: string; fix_index: number }, ctx)
       break
     case 'get_price':
-      output = getPriceTool(ctx)
+      output = getPriceTool(ctx, args)
       break
     case 'search_catalog':
       output = searchCatalog(args as { query: string })
