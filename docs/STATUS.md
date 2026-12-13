@@ -164,6 +164,7 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
   - Tab nagelopen in de controleweergave en stap 1: eerst "Ga naar de inhoud", daarna alle knoppen en velden, met focusrand. Bekend: het nachthok verplaatsen kan alleen door te slepen.
   - Niet getest: een echte schermlezer, telefoon of muis.
 - **Bekeken** in headless Chrome: het testverslag op 1280 en 390 px en "Over dit project" op 390 px. Geen horizontaal scrollen, geen fouten in de console.
+- **Live** (13 december): commit `2636188`, run 49093640727 groen. Gecontroleerd met `curl`: de pagina, `index-qb2xD0hz.js` (gelijk aan de lokale build) en `index-DeKugcpc.css` geven 200. (De zin over beheer op een smal scherm in die commitboodschap hoort eigenlijk bij `d806d0b`.)
 
 ## Volgende stap: ronde 6 (voorbereiden, zonder account of sleutel)
 
