@@ -221,6 +221,13 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - **Getallen in woorden** (versie 6): Gemini schreef een keer de prijs voluit ("zeven honderd eenentachtig euro en negentig cent"), en de controle las alleen cijfers. De controle houdt nu tientallen, honderd, duizend en "komma" in woorden tegen. Twee tot en met twaalf in woorden blijft open. Promptregel 11: getallen altijd in cijfers.
 - **Regressietest** met versie 5 (6 runs) en versie 6 (3 runs), dezelfde twee berichten. Budget, regen en voorstellen gingen goed in elke run die van Gemini kwam. Met versie 5 werd 2 van de 6 keer het tweede antwoord tegengehouden door de controle (welk getal is niet gezien, toen las het script de ruwe tekst nog niet mee). Met versie 6: 0 keer tegengehouden, geen getallen in woorden.
 
+## Geen startpagina meer (13 december 2026, op verzoek van Freek)
+
+- De opdracht is advies en samenstellen. De startpagina is weg (`StartPage.tsx` verwijderd), `/` gaat naar Advies en de rol Klant begint daar.
+- Het menu van de klant heeft alleen Advies en Samenstellen. Testverslag en "Over dit project" staan alleen in de voettekst, voor alle rollen.
+- "Naar de startpagina" op de offertepagina en de 404-pagina heet nu "Naar Advies".
+- Commit `d16cc7d`, run 49132758743 groen. Live gecontroleerd: pagina, `index-B69cYzG2.js` en `index-BL0ObZrs.css` geven 200, en in headless Chrome gaat `#/` naar `#/advies` met menu "Advies, Samenstellen" en geen horizontaal scrollen op 390 px. 235 toetsen.
+
 ## Volgende sessie
 
 Punt 1 tot en met 3 van de vorige lijst zijn af (commit `abc967c`, run 49121565668 groen, pagina, `index-BfxE2Xdn.js` en `index-CsVUrQAZ.css` gaven 200): Gemini mag 8 tool-rondes (toets voor 6 rondes erbij), het testverslag noemt de knop, de verzonnen maten en de getallen in woorden, en de README zegt dat de Worker live is. 235 toetsen.
