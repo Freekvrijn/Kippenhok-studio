@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 13 december 2026, na ronde 6 (live met de echte Gemini). Ronde 1 tot en met 6 zijn af en live. Volgende stap: de systeemprompt verbeteren op de drie punten uit de eerste echte test (zie ronde 6), een knop "Vraag de AI" in de configurator, en de slotronde.
+Laatst bijgewerkt: 13 december 2026, na de knop "Vraag de AI" en systeemprompt versie 6. Ronde 1 tot en met 6 zijn af en live. Volgende stap: de open punten onder "Volgende sessie" hieronder, daarna de slotronde.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -208,6 +208,26 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Screenshots (buiten de repo, in `Periode 2/Skills Lab/Eindpresentatie - Hok-Studio/bewijs/`): `ronde6-gemini-prompt3-live-chat.png` en `ronde6-gemini-prompt4-live-chat.png`. De oude `ronde6-gemini-live-chat.png` is de test van voor de wijziging.
 - **Testverslag**: tabel voor en na, en de drie punten die nog niet goed zijn.
 
+## Knop "Vraag de AI", prompt versie 5 en 6 (13 december 2026)
+
+234 toetsen. Commits `83cfa4b`, `891278e` en `81db10f`, alle runs groen. Worker live: versie `168f339c-1b42-4f63-ab7a-5201d82a345d` met prompt `adviseur-nl-6`.
+
+- **Knop "Vraag de AI"** in de kop van elke stap van de configurator. Hij zet het eigen ontwerp in het gesprek (`chat.session.config`) en opent Advies. Daar gaat één keer, automatisch, de vraag `Ik ben in de configurator bij stap N: Titel. Kijk je mee?` (`src/ai/configurator.ts`). Na verversen gaat hij niet opnieuw.
+- **Nieuwe tool `get_configuration`**: het ontwerp met dezelfde labels als de samenvatting (`designRows`). Gemini leest daarmee het ontwerp. Prompt versie 5 zegt: geen nieuw voorstel, meldingen eerlijk noemen, prijs alleen met `get_price`.
+- **Demo-AI**: vaste tip per stap, de meldingen en de prijs, zonder nieuw voorstel en zonder kaart.
+- **Advies-pagina**: je bericht staat meteen in beeld met "De assistent denkt na...", in plaats van pas na het antwoord. De zin in de configurator zegt nu "uit het advies van de AI" (was "AI-demo", klopte niet meer met Gemini).
+- **Live getest** in headless Chrome: Familiehok met 6 kippen bij stap 3, en Starterhok met 3 kippen bij stap 4. Gemini riep `get_configuration`, `validate_configuration` en `get_price` aan, maakte geen nieuw voorstel, noemde de blokkades eerlijk (nachthok te klein, te weinig nestkasten) en gaf dezelfde prijs als de configurator (€ 794,49 en € 608,29). Screenshot: `vraag-de-ai-stap3-live.png` in de bewijsmap.
+- **Verzonnen maten** (`891278e`): Gemini maakte van "een kleine tuin" een tuin van 4 bij 3 meter en een ren van 12 m², en daardoor veranderde de prijs (€ 764,96 in plaats van € 781,90). `keepCustomerNumbers` in `geminiProvider.ts` neemt een aantal of maat alleen over als de klant dat getal zelf schreef (meter, cm of mm, of een product van twee getallen).
+- **Getallen in woorden** (versie 6): Gemini schreef een keer de prijs voluit ("zeven honderd eenentachtig euro en negentig cent"), en de controle las alleen cijfers. De controle houdt nu tientallen, honderd, duizend en "komma" in woorden tegen. Twee tot en met twaalf in woorden blijft open. Promptregel 11: getallen altijd in cijfers.
+- **Regressietest** met versie 5 (6 runs) en versie 6 (3 runs), dezelfde twee berichten. Budget, regen en voorstellen gingen goed in elke run die van Gemini kwam. Met versie 5 werd 2 van de 6 keer het tweede antwoord tegengehouden door de controle (welk getal is niet gezien, toen las het script de ruwe tekst nog niet mee). Met versie 6: 0 keer tegengehouden, geen getallen in woorden.
+
+## Volgende sessie
+
+1. **Maximaal 5 tool-rondes is te krap.** In 1 van de 3 runs met versie 6 deed Gemini 5 rondes (suggest, get_price, get_configuration, search_knowledge, validate) en antwoordde daarna de AI-demo. Zet `maxSteps` in `createGeminiProvider` op 8 en kijk of de toets voor "te veel rondes" meegaat.
+2. **Testverslag bijwerken**: de knop "Vraag de AI", `get_configuration`, de verzonnen maten en de getallen in woorden. De tabel voor en na staat er al (versie 4). Werk ook `TOETSEN` bij.
+3. README: de regel over `worker` zegt nog "Nog niet uitgerold".
+4. Daarna de slotronde: portfolio `mindsetandgrowth` en "Stand van zaken" in de AGENTS.md van het vak.
+
 ## Werkafspraken
 
 - GitHub-account Freekvrijn. Zet `env -u GH_CONFIG_DIR` voor elke `gh`-opdracht en voor `git push`.
@@ -215,6 +235,8 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Dit is een los schoolproject. Raak niets van Banzu OS aan.
 - Na elke ronde: `npm run check` groen, een gerichte commit met een Nederlandse boodschap, push naar `main`, de Actions-run groen, de live site gecontroleerd met `curl` (pagina, JS en CSS geven 200) en dit bestand bijgewerkt.
 - Schrijfstijl: Nederlands, informeel, geen em-dash of en-dash. Verzin geen resultaten.
+- Geen `Co-Authored-By: Claude`-regel of andere AI-vermelding onder commits (afspraak van Freek, 13 december 2026). De commits `b608f2e` tot en met `891278e` hebben die regel nog. Ze staan al op `main` en zijn niet herschreven.
+- Live testen van de chat: `puppeteer-core` met de eigen Chrome, scripts in de scratchpad (niet in de repo). Lees het verkeer naar de Worker mee voor de tool-aanroepen en de ruwe tekst.
 - Geen sleutel in de frontend, de repo of een chat.
 
 ## Live
