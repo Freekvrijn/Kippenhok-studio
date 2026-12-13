@@ -179,6 +179,7 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - **Uitrol**: de workflow geeft de repository-variabele `VITE_AI_WORKER_URL` door aan de build. Die is nog niet gezet.
 - **Getest met een nep-Worker**: in de toetsen met een nagemaakte Worker (tools, `thoughtSignature` en `id` terug, verzonnen bedrag tegengehouden, geen e-mail of telefoon naar de Worker, terugval bij fout, wachttijd en te veel rondes) en voor de Worker met een nagemaakte Gemini (sleutel alleen in de header en nooit in een antwoord, andere herkomst geweigerd, rare berichten geweigerd, 429 en 502). Daarna in headless Chrome: de echte Worker-code gebundeld in een lokale server met alleen Gemini nagemaakt, de site gebouwd met dat adres. "4 kippen" gaf drie rondes (voorstel, prijs, tekst), het label "AI (Gemini)" en in tekst en kaart hetzelfde bedrag (€ 781,90). Met de Worker uit antwoordde de AI-demo. Met de echte Gemini is nog niet getest.
 - Het testverslag heeft een kort blok "Gemini (nog niet live)". Nieuwe aanname A23.
+- **Live** (13 december): commit `1168727`, run 49100961221 groen. Gecontroleerd met `curl`: de pagina, `index-Kf6sp5QB.js` en `index-DeKugcpc.css` geven 200. De live bundel bevat geen Worker-adres, dus de chat draait live op de demo-AI. Let op: de workflow geeft nu een lege `VITE_AI_WORKER_URL` mee, daardoor wijkt de hash af van een lokale `npm run build`. Met `VITE_AI_WORKER_URL= npm run build` is hij gelijk.
 
 ## Werkafspraken
 
