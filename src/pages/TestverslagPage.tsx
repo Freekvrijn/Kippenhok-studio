@@ -6,7 +6,7 @@ import { GOLDEN_CASES, type GoldenCase } from '../core/golden/prijs.golden'
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
 /** Stand van de geautomatiseerde toetsen. Bijwerken als er toetsen bijkomen. */
-export const TOETSEN = { aantal: 231, datum: '13 december 2026' }
+export const TOETSEN = { aantal: 233, datum: '13 december 2026' }
 
 /** De prijsmotor rekent hier echt, in jouw browser. De verwachte uitkomst is met de hand uitgerekend. */
 function uitkomst(g: GoldenCase): PriceResult {

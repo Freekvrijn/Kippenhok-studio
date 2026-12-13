@@ -10,5 +10,13 @@ export { BLOCKED_TEXT, checkNumbers } from './guard'
 export { maskPersonalData } from './privacy'
 export { SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION } from './systemPrompt'
 export { TOOL_DEFINITIONS, designForProfile, runTool } from './tools'
-export { GEMINI_LABEL, chooseProvider, createGeminiProvider, normalizeProfile, providerLabel, withFallback } from './geminiProvider'
+export {
+  GEMINI_LABEL,
+  chooseProvider,
+  createGeminiProvider,
+  keepCustomerNumbers,
+  normalizeProfile,
+  providerLabel,
+  withFallback,
+} from './geminiProvider'
 export { geminiFunctionDeclarations, isToolName, type GeminiContent, type GeminiPart } from './toolDefinitions'

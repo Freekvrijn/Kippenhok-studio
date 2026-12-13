@@ -1,5 +1,6 @@
 import { findModel, formatNumber } from '../core'
 import { demoProvider } from './demoProvider'
+import { numbersIn, wordsToDigits } from './text'
 import { isToolName, type GeminiContent, type GeminiPart } from './toolDefinitions'
 import { getPriceTool, runTool, validateTool, type ToolContext } from './tools'
 import type { CustomerProfile, LLMProvider, ProposalCard, ProviderInput, ProviderOutput, ToolCall } from './types'
@@ -65,6 +66,38 @@ export function normalizeProfile(input: unknown, base: CustomerProfile): Custome
   }
 }
 
+const round = (n: number) => Math.round(n * 1000) / 1000
+
+/** De getallen die de klant zelf schreef, en ook elk product van twee ervan ("3 bij 4" is een ren van 12 m²). */
+function customerNumbers(texts: string[]): Set<number> {
+  const said = new Set<number>()
+  for (const text of texts) {
+    const numbers = numbersIn(wordsToDigits(text))
+    for (const a of numbers) {
+      said.add(round(a))
+      for (const b of numbers) said.add(round(a * b))
+    }
+  }
+  return said
+}
+
+/**
+ * Een aantal of maat in het profiel neemt de browser alleen over als de klant dat getal zelf noemde, in meter,
+ * centimeter of millimeter. In tests maakte Gemini van "een kleine tuin" een tuin van 4 bij 3 meter en een ren van
+ * 12 m², en daardoor veranderde de prijs. Zo'n verzonnen getal valt hier weg en blijft wat het was.
+ */
+export function keepCustomerNumbers(profile: CustomerProfile, base: CustomerProfile, texts: string[]): CustomerProfile {
+  const said = customerNumbers(texts)
+  const ok = (value: number | null, scales: number[] = [1]) => value === null || scales.some((s) => said.has(round(value / s)))
+  const mm = [1000, 10, 1]
+  const p = structuredClone(profile)
+  if (!ok(p.animals.count_now)) p.animals.count_now = base.animals.count_now
+  if (!ok(p.animals.count_future)) p.animals.count_future = base.animals.count_future
+  if (!ok(p.space.available_w_mm, mm) || !ok(p.space.available_d_mm, mm)) p.space = { ...base.space }
+  if (!ok(p.run_area_m2)) p.run_area_m2 = base.run_area_m2
+  return p
+}
+
 const size = (w: number, d: number) => `${formatNumber(w / 1000)} × ${formatNumber(d / 1000)} m`
 
 /** De kaart met het voorstel. Alle getallen komen rechtstreeks uit de prijs- en regelmotor, niet uit de AI-tekst. */
@@ -111,6 +144,7 @@ export function createGeminiProvider({ endpoint, fetchFn, timeoutMs = 20_000, ma
   async function reply(input: ProviderInput): Promise<ProviderOutput> {
     const ctx: ToolContext = { config: input.session.config, welfareSet: input.welfareSet, now: input.now }
     let profile = input.session.profile
+    const customerTexts = [...input.history.filter((m) => m.role === 'user').map((m) => m.text), input.message]
     const toolCalls: ToolCall[] = []
 
     // Gemini begint het liefst met de klant. Het welkomstbericht van de assistent laten we daarom weg.
@@ -150,7 +184,7 @@ export function createGeminiProvider({ endpoint, fetchFn, timeoutMs = 20_000, ma
         if (!isToolName(name)) return { functionResponse: { name, response: { fout: 'Deze tool bestaat niet.' }, ...withId } }
         let toolInput: unknown = args ?? {}
         if (name === 'suggest_configuration') {
-          profile = normalizeProfile(obj(args).profile, profile)
+          profile = keepCustomerNumbers(normalizeProfile(obj(args).profile, profile), profile, customerTexts)
           toolInput = { profile }
         }
         const call = runTool(name, toolInput, ctx)

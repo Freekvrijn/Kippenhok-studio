@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_WELFARE_SET, defaultConfiguration, formatEuro, priceConfiguration } from '../core'
 import { configuratorQuestion } from './configurator'
-import { createGeminiProvider, chooseProvider, normalizeProfile, withFallback } from './geminiProvider'
+import { createGeminiProvider, chooseProvider, keepCustomerNumbers, normalizeProfile, withFallback } from './geminiProvider'
 import { demoProvider, emptyProfile, emptySession } from './demoProvider'
 import { runChatTurn, welcomeMessage } from './chat'
 import type { GeminiContent } from './toolDefinitions'
@@ -109,6 +109,34 @@ describe('Gemini via de Worker', () => {
     expect(assistant.card).toBeUndefined()
     expect(session.config).toEqual(config)
     expect(worker.bodies[0]!.contents.at(-1)!.parts[0]!.text).toBe('Ik ben in de configurator bij stap 2: Ren. Kijk je mee?')
+  })
+
+  it('neemt geen maat over die de klant niet zelf noemde', async () => {
+    const verzonnen = { animals: { count_now: 4 }, space: { available_w_mm: 4000, available_d_mm: 3000 }, run_area_m2: 12 }
+    const worker = nepWorker([
+      () => model([{ functionCall: { name: 'suggest_configuration', args: { profile: verzonnen }, id: 'v1' } }]),
+      () => model([{ text: 'Hier is een voorstel.' }]),
+    ])
+    const provider = createGeminiProvider({ endpoint: 'https://nep.example', fetchFn: worker.fetchFn })
+    const { session } = await beurt(provider, 'Ik heb 4 kippen en een kleine tuin.')
+    expect(session.profile.animals.count_now).toBe(4)
+    expect(session.profile.space).toEqual({ available_w_mm: null, available_d_mm: null })
+    expect(session.profile.run_area_m2).toBeNull()
+    // Gemini krijgt te zien met welk profiel de tool echt rekende.
+    expect(laatsteToolUitvoer(worker.bodies[1]!.contents).ruimte).toBeNull()
+  })
+
+  it('neemt een maat wel over als de klant hem zelf noemde', () => {
+    const basis = emptyProfile()
+    const teksten = ['Ik heb drie kippen', 'De ruimte is 4 bij 300 cm, de ren 3 bij 4']
+    const p = keepCustomerNumbers(
+      { ...basis, animals: { count_now: 3, count_future: null }, space: { available_w_mm: 4000, available_d_mm: 3000 }, run_area_m2: 12 },
+      basis,
+      teksten,
+    )
+    expect(p.animals.count_now).toBe(3)
+    expect(p.space).toEqual({ available_w_mm: 4000, available_d_mm: 3000 })
+    expect(p.run_area_m2).toBe(12)
   })
 
   it('stuurt geen e-mailadres of telefoonnummer naar de Worker (R3)', async () => {
