@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 11 december 2026, na stap voor stap bouwen in de 3D-studio. Volgende stap: ronde 4 (medewerker en beheer).
+Laatst bijgewerkt: 13 december 2026, na ronde 4 (medewerker en beheer). Volgende stap: ronde 5 (testverslag, "Over dit project", toegankelijkheid).
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -15,8 +15,8 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 1 | Fundering en uitrol | Af |
 | 2 | Kern: configuratieschema, regelmotor, prijsmotor, 18 golden cases | Af |
 | 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Af |
-| 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Volgende stap |
-| 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Nog niet begonnen |
+| 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Af |
+| 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Volgende stap |
 | 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Nog niet begonnen |
 | 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn, met stap voor stap bouwen (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
@@ -132,16 +132,30 @@ Jorn had een los prototype, "Kippenhuis Hok-Studio" (één HTML-bestand met thre
 
 **Live** (11 december): eerst commit `f24587d` (run 48781931845), daarna de rustiger versie in commit `00469f9` (run 48783203870), allebei groen. Gecontroleerd met `curl`: de pagina, `index-DTm4_kFA.js` (gelijk aan de lokale build) en `index-DpSaKbCO.css` geven 200. De schuif staat niet meer in de live bundel, "Plek nachthok" wel. De live site is niet in een browser doorgeklikt. Dat is gedaan op de lokale build.
 
-## Volgende stap: ronde 4 (medewerker en beheer)
+## Wat af is (ronde 4, 13 december 2026)
 
-- **Plek van het nachthok**: de aanvraag bewaart `placement`. `OntwerpSamenvatting` en `Schets2D` tonen die al, dus gebruik die in de controleweergave.
+Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw in `src/backoffice/medewerker.test.tsx`.
 
-- **Klaarzetten**: twee aanvragen met `source: 'seed'`, één volledige en één zonder aantal kippen (voor leerdoel 2). Zet ze klaar als de lijst leeg is, en ook na "Demo resetten".
-- **Inbox** (`/medewerker`): lijst met status, en per aanvraag een controleweergave met de klantvraag, de gekozen onderdelen, de prijsopbouw en de meldingen bij elkaar.
-- **Goedkeuren of tegenhouden**: een `Quote` maken met status `concept`, dan `goedgekeurd` of `tegengehouden`, en pas daarna `verzonden` (B3). Bij een blokkade alleen met een schriftelijke reden (B5). Een prijs of korting aanpassen alleen met reden (B4), via `options.manual_prices` en `options.adjustments` van de prijsmotor. Zet bij verzenden de status van de aanvraag op `offerte_klaar`. De klantpagina toont dan vanzelf "Offerteprijs".
-- **Auditlog** zichtbaar maken. Er staan al regels in voor aanvragen, doorverwijzingen uit de chat en tegengehouden AI-antwoorden.
-- **Beheer** (`/beheer`): catalogus, prijslijst met versie en datum, actieve welzijnsregelset kiezen (`welfareSet` in de opslag), en een dashboard dat eerlijk zegt dat er geen nulmeting is.
-- Optioneel: de tools voor de medewerkersassistent (`summarize_inquiry`, `draft_quote_text`) met de demo-AI, door dezelfde controle op getallen.
+- **Klaargezette aanvragen** (`src/app/seeds.ts`): `HS-2026-0001` (Starterhok, 4 kippen, hetzelfde ontwerp als golden case G06, dus € 879,91 zoals de handberekening) en `HS-2026-0002` (Familiehok zonder aantal kippen, voor leerdoel 2). Ze staan er meteen, na "Demo resetten" weer, en ze komen er ook bij in een browser van vóór ronde 4 (`merge` in de opslag). Eigen aanvragen blijven dan staan.
+- **Inbox** (`/medewerker`): nieuwste bovenaan, met model, aantal kippen, datum, prijs, blokkades en status (Nieuw, Concept, Goedgekeurd, Tegengehouden, Verzonden).
+- **Controleweergave** (`/medewerker/aanvraag/:ref`): klantvraag (opmerking, verzonnen gegevens, gesprek als de klant dat meestuurde), gekozen onderdelen met plattegrond, meldingen, prijsopbouw, de beslissing en het logboek van die aanvraag. Opent een medewerker de aanvraag, dan komt er een concept-offerte (`OF-2026-0001`) en ziet de klant "In behandeling" (A20).
+- **Beslissen** (in `src/app/studioStore.ts`): `startReview`, `addAdjustment`, `setManualPrice`, `approveQuote`, `holdQuote` en `sendQuote`. Elke actie weigert met een melding als het niet mag:
+  - Verzenden kan alleen na goedkeuren. Anders weigert de app en staat "verzenden geweigerd" in het logboek (B3).
+  - Bij een blokkade kun je alleen goedkeuren met een schriftelijke reden. Die staat als uitzondering bij de offerte (B5).
+  - Tegenhouden kan alleen met een reden.
+  - Korting of toeslag alleen met reden, als aparte regel via `options.adjustments`. Het logboek noemt het totaal oud en nieuw (B4). Een onderdeel zonder prijs krijgt een handmatige prijs met reden via `options.manual_prices`. Zonder prijs kun je niet goedkeuren.
+  - Na verzenden staat de aanvraag op `offerte_klaar`. De klant ziet dan "Offerte klaar", de titel "Offerte OF-..." en "Offerteprijs". De reden van een korting ziet alleen de medewerker (A22).
+- **Logboek** (`/medewerker/logboek`): alles, nieuwste bovenaan, met tijd, wie, wat en de reden.
+- **Beheer** (`/beheer`): prijslijst met versie, geldig vanaf en bijgewerkt op, alle onderdelen met prijs ("geen prijs" bij kleur op maat), de modellen, de welzijnsregelset kiezen (staat in het logboek, geldt voor nieuwe ontwerpen, A21) en cijfers die eerlijk zeggen dat er geen nulmeting is.
+- **Niet gedaan** (optioneel in het plan): de medewerkersassistent (`summarize_inquiry`, `draft_quote_text`) en een voorbeeld van de offertemail.
+- **Bekeken** in headless Chrome op 1280 en 390 px (lokale build): de inbox, tegenhouden zonder reden (melding), tegenhouden met reden, korting met reden, goedkeuren, verzenden, de klantpagina ("Offerte OF-2026-0002", "Offerte klaar", € 849,66), beheer en het logboek. Geen fouten in de console, op 390 px geen horizontaal scrollen. Op een echte telefoon nog niet.
+- Nieuwe aannames A19 tot en met A22 staan in `OPEN_QUESTIONS.md`.
+
+## Volgende stap: ronde 5
+
+- Testverslag: de handberekening van G01, G02 en G03 naast de uitkomst van de prijsmotor, de golden cases, wat er per acceptatiecriterium getoetst is, en een open plek voor de papieren test.
+- "Over dit project" bijwerken met wat er nu gebouwd en getest is.
+- Controle op toegankelijkheid.
 
 ## Werkafspraken
 

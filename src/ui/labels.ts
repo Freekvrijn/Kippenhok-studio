@@ -2,6 +2,7 @@ import {
   catalog,
   coopPlacement,
   findModel,
+  formatDate,
   footprint,
   formatMeters,
   formatNumber,
@@ -125,4 +126,13 @@ export function designRows(config: Configuration): { label: string; value: strin
 
 export function welfareSetName(sets: RuleSet[], id: string): string {
   return sets.find((s) => s.id === id)?.name ?? id
+}
+
+/** "12 december 2026, 10:15" in de tijdzone van de browser. */
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return `${formatDate(local)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

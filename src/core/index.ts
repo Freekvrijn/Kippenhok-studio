@@ -22,4 +22,4 @@ export {
 export { buildBom } from './bom'
 export { priceBom, priceConfiguration, priceListLabel } from './price'
 export { applyFix, validateConfiguration } from './rules'
-export { formatDate, formatEuro, formatMeters, formatNumber, formatQty, lineCents, taxCents } from './money'
+export { formatDate, formatEuro, formatMeters, formatNumber, formatQty, lineCents, parseEuro, taxCents } from './money'

@@ -4,8 +4,11 @@ export type PriceKind = 'indicatieprijs' | 'offerteprijs'
 
 const KIND_LABEL: Record<PriceKind, string> = { indicatieprijs: 'Indicatieprijs', offerteprijs: 'Offerteprijs' }
 
-/** De prijsopbouw als tabel. Alle bedragen komen letterlijk uit de prijsmotor. */
-export function PrijsOpbouw({ breakdown }: { breakdown: PriceBreakdown }) {
+/**
+ * De prijsopbouw als tabel. Alle bedragen komen letterlijk uit de prijsmotor.
+ * De reden van een aanpassing is intern: die ziet alleen de medewerker.
+ */
+export function PrijsOpbouw({ breakdown, redenen = false }: { breakdown: PriceBreakdown; redenen?: boolean }) {
   return (
     <table className="w-full text-sm">
       <caption className="pb-2 text-left text-muted">Bedragen exclusief btw, behalve het totaal.</caption>
@@ -21,7 +24,7 @@ export function PrijsOpbouw({ breakdown }: { breakdown: PriceBreakdown }) {
           <tr key={line.sku} className="align-top">
             <th scope="row" className="py-1.5 pr-2 text-left font-normal">
               {line.name}
-              {line.manual ? <span className="block text-xs text-muted">Handmatige prijs: {line.manual.reason}</span> : null}
+              {line.manual && redenen ? <span className="block text-xs text-muted">Handmatige prijs: {line.manual.reason}</span> : null}
             </th>
             <td className="py-1.5 pr-2 whitespace-nowrap text-muted">{formatQty(line.qty_milli, line.unit)}</td>
             <td className="py-1.5 text-right whitespace-nowrap tabular-nums">{formatEuro(line.line_cents)}</td>
@@ -48,7 +51,7 @@ export function PrijsOpbouw({ breakdown }: { breakdown: PriceBreakdown }) {
           <tr key={`aanpassing-${i}`} className="align-top">
             <th scope="row" className="py-1.5 pr-2 text-left font-normal">
               {a.label}
-              <span className="block text-xs text-muted">Reden: {a.reason}</span>
+              {redenen ? <span className="block text-xs text-muted">Reden: {a.reason}</span> : null}
             </th>
             <td />
             <td className="py-1.5 text-right whitespace-nowrap tabular-nums">{formatEuro(a.cents)}</td>

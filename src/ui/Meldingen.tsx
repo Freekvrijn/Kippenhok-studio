@@ -23,7 +23,16 @@ export function meldingenSamenvatting(v: ValidationResult): string {
  * Meldingen uit de regelmotor in drie niveaus (FR-214), met bron en herstelvoorstel (FR-215).
  * Kleur is nooit het enige signaal: elk niveau heeft ook een woord en een teken.
  */
-export function Meldingen({ validation, onFix }: { validation: ValidationResult; onFix?: (fix: Fix) => void }) {
+export function Meldingen({
+  validation,
+  onFix,
+  hint = true,
+}: {
+  validation: ValidationResult
+  onFix?: (fix: Fix) => void
+  /** De zin voor de klant onder een blokkade. De medewerker heeft die niet nodig. */
+  hint?: boolean
+}) {
   const { results, unchecked } = validation
   const uncheckedReasons = [...new Set(unchecked.map((u) => u.reason))]
 
@@ -77,7 +86,7 @@ export function Meldingen({ validation, onFix }: { validation: ValidationResult;
         </div>
       ) : null}
 
-      {validation.blocking > 0 ? (
+      {hint && validation.blocking > 0 ? (
         <p className="text-xs text-muted">
           Bij een blokkade kun je toch een offerte aanvragen. Een medewerker kijkt ernaar en beslist.
         </p>

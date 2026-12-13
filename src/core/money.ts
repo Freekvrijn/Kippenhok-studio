@@ -49,3 +49,18 @@ export function formatDate(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
   return `${day} ${MONTHS[(month ?? 1) - 1]} ${year}`
 }
+
+/**
+ * Een bedrag zoals een medewerker het intypt naar hele centen: "25", "25,5", "25,50", "1.250,00" of "25.50".
+ * Geeft null als het geen geldig bedrag is. Negatieve bedragen kan het niet lezen: korting of toeslag kies je apart.
+ */
+export function parseEuro(text: string): Cents | null {
+  const t = text.trim().replace(/^€/, '').replace(/\s/g, '')
+  let normalized: string
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) normalized = t.replace(/\./g, '').replace(',', '.')
+  else if (/^\d+(,\d{1,2})?$/.test(t)) normalized = t.replace(',', '.')
+  else if (/^\d+(\.\d{1,2})?$/.test(t)) normalized = t
+  else return null
+  const [euros = '0', cents = ''] = normalized.split('.')
+  return Number(euros) * 100 + Number(cents.padEnd(2, '0'))
+}

@@ -42,7 +42,7 @@ export function OffertePage() {
     )
   }
 
-  const price: PriceResult = quote ? { ok: true, breakdown: quote.price } : inquiry.price
+  const price: PriceResult = quote ? quote.price : inquiry.price
   const statusIndex = STATUS_STAPPEN.findIndex((s) => s.id === inquiry.status)
 
   return (

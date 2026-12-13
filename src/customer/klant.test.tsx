@@ -9,6 +9,16 @@ import { DEFAULT_WELFARE_SET, defaultConfiguration, formatEuro, priceConfigurati
 import { BASIS } from '../core/golden/prijs.golden'
 import { VERZONNEN_CONTACT } from './AanvraagPage'
 
+const QUOTE_LEEG = {
+  options: {},
+  approved_by: null,
+  approved_at: null,
+  exception_reason: null,
+  hold_reason: null,
+  sent_at: null,
+  valid_until: null,
+}
+
 function openPagina(pad: string) {
   window.location.hash = `#${pad}`
   return render(<App />)
@@ -183,7 +193,7 @@ describe('aanvraag en offertepagina', () => {
 
     for (const status of ['concept', 'goedgekeurd'] as const) {
       useStudioStore.setState({
-        quotes: [{ ref: 'OF-1', inquiry_ref: inquiry.ref, status, created_at: inquiry.created_at, price: prijs.breakdown, approved_by: null, approved_at: null, valid_until: null }],
+        quotes: [{ ...QUOTE_LEEG, ref: 'OF-1', inquiry_ref: inquiry.ref, status, created_at: inquiry.created_at, price: prijs }],
       })
       const { unmount } = openPagina(`/offerte/${inquiry.ref}`)
       expect(screen.getByRole('region', { name: 'Indicatieprijs' })).toBeInTheDocument()
@@ -193,11 +203,12 @@ describe('aanvraag en offertepagina', () => {
     useStudioStore.setState({
       quotes: [
         {
+          ...QUOTE_LEEG,
           ref: 'OF-2026-0001',
           inquiry_ref: inquiry.ref,
           status: 'verzonden',
           created_at: inquiry.created_at,
-          price: prijs.breakdown,
+          price: prijs,
           approved_by: 'Medewerker (demo)',
           approved_at: '2026-12-11T09:00:00Z',
           valid_until: '2027-01-10',
@@ -220,7 +231,8 @@ describe('aanvraag en offertepagina', () => {
     useStudioStore.getState().submitInquiry({ contact: VERZONNEN_CONTACT, consent: { processing: true, contact: true, share_chat: false } })
     const { resetDemo } = await import('../app/demoStore')
     resetDemo()
-    await waitFor(() => expect(useStudioStore.getState().inquiries).toEqual([]))
+    // Alleen de twee klaargezette aanvragen staan er weer.
+    await waitFor(() => expect(useStudioStore.getState().inquiries.map((i) => i.source)).toEqual(['seed', 'seed']))
     expect(useStudioStore.getState().design).toBeNull()
   })
 })

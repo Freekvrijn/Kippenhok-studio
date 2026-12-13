@@ -17,7 +17,10 @@ const ROLE_NAV: Record<RoleId, NavItem[]> = {
     { to: '/advies', label: 'Advies' },
     { to: '/samenstellen', label: 'Samenstellen' },
   ],
-  medewerker: [{ to: '/medewerker', label: 'Aanvragen' }],
+  medewerker: [
+    { to: '/medewerker', label: 'Aanvragen' },
+    { to: '/medewerker/logboek', label: 'Logboek' },
+  ],
   beheerder: [{ to: '/beheer', label: 'Catalogus en prijzen' }],
 }
 
