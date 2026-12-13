@@ -6,7 +6,7 @@ import { GOLDEN_CASES, type GoldenCase } from '../core/golden/prijs.golden'
 const REPO_URL = 'https://github.com/Freekvrijn/Kippenhok-studio'
 
 /** Stand van de geautomatiseerde toetsen. Bijwerken als er toetsen bijkomen. */
-export const TOETSEN = { aantal: 223, datum: '13 december 2026' }
+export const TOETSEN = { aantal: 226, datum: '13 december 2026' }
 
 /** De prijsmotor rekent hier echt, in jouw browser. De verwachte uitkomst is met de hand uitgerekend. */
 function uitkomst(g: GoldenCase): PriceResult {
@@ -180,11 +180,74 @@ export function TestverslagPage() {
           1,5 × 0,9 m, ren 2 × 6 m). In de tekst en op de kaart stond hetzelfde bedrag, € 860,55, uit de prijsmotor. Alle
           antwoorden hadden het label &quot;AI (Gemini)&quot;.
         </p>
-        <p>Wat nog beter moet, gezien in die test:</p>
+        <p>
+          Daarna is de systeemprompt aangepast en kreeg get_price het budget erbij. Get_price zegt nu zelf of het totaal
+          binnen het budget valt. Het budget komt niet in de uitvoer, zodat de controle op getallen het niet als prijs
+          doorlaat. Dezelfde twee berichten gingen daarna nog drie keer naar de live site, met prompt versie 4.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Gemini voor en na de nieuwe systeemprompt</caption>
+            <thead>
+              <tr className="border-b-2 border-line text-left">
+                <th scope="col" className="py-1.5 pr-3">
+                  Punt
+                </th>
+                <th scope="col" className="py-1.5 pr-3">
+                  Voor (versie 2, 1 test)
+                </th>
+                <th scope="col" className="py-1.5">
+                  Na (versie 4, 3 tests)
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line align-top">
+              <tr>
+                <th scope="row" className="py-1.5 pr-3 text-left">
+                  Budget
+                </th>
+                <td className="py-1.5 pr-3">€ 860,55 bij een budget van 800 euro. Gemini zei er niets over.</td>
+                <td className="py-1.5">
+                  3 van 3 goed. Gemini gaf het budget elke keer aan get_price. Twee keer € 781,90 &quot;binnen je budget&quot;, één
+                  keer € 877,49 &quot;boven je budget&quot;.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="py-1.5 pr-3 text-left">
+                  Regen
+                </th>
+                <td className="py-1.5 pr-3">Niet op ingegaan.</td>
+                <td className="py-1.5">
+                  3 van 3 goed. De Hok-Studio heeft geen overdekte ren, en een medewerker kan meedenken.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" className="py-1.5 pr-3 text-left">
+                  Voorstellen
+                </th>
+                <td className="py-1.5 pr-3">
+                  &quot;Hallo! ... Ik ben een AI-assistent van de Hok-Studio&quot;, terwijl het welkomstbericht dat al zei.
+                </td>
+                <td className="py-1.5">3 van 3 goed. Gemini begint meteen met het antwoord.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Nog niet goed, gezien in dezelfde tests:</p>
         <ul className="list-disc space-y-1 pl-6">
-          <li>Het voorstel valt boven het budget van 800 euro, maar dat zegt Gemini niet.</li>
-          <li>Op de wens &quot;ook bij regen naar buiten&quot; gaat Gemini niet in.</li>
-          <li>In het tweede antwoord stelt Gemini zich opnieuw voor, terwijl dat al gebeurd was.</li>
+          <li>
+            Gemini zette een keer zelf zwaar gaas in het ontwerp, waardoor het boven het budget kwam. Het zei dat wel
+            eerlijk. Met versie 3 gebeurde dit ook. Versie 4 zegt dat alleen de klant extra&apos;s kiest, maar het gebeurde
+            daarna nog 1 van de 3 keer.
+          </li>
+          <li>
+            Bij &quot;een kleine tuin&quot; gaf Gemini zelf een breedte van 3 meter door aan de tool. Het ontwerp veranderde daar
+            niet door, maar het is een verzonnen maat.
+          </li>
+          <li>
+            De controle op getallen leest alleen cijfers. Een keer schreef Gemini &quot;twaalf vierkante meter&quot;. Dat klopte
+            met de ren, maar het is niet gecontroleerd.
+          </li>
         </ul>
       </section>
 

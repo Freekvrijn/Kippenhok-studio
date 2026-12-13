@@ -191,6 +191,23 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Kleine fix: de zin onder een antwoord zei "alle 1 komen uit de prijs- of regelmotor". Nu "het getal komt" bij één getal en "alle N getallen komen" bij meer.
 - Testverslag: het blok heet nu "Gemini (live sinds 13 december)", met deze test en de drie verbeterpunten.
 
+## Systeemprompt versie 3 en 4 (13 december 2026)
+
+226 toetsen, waarvan 3 nieuw (budget in `get_price`, ook via de nep-Worker).
+
+- **Versie 3** (commit `b608f2e`): niet opnieuw voorstellen (de site toont het welkomstbericht, Gemini ziet dat niet), op elke wens ingaan en eerlijk zeggen als de Hok-Studio iets niet heeft (zoals een overdekte ren), en een budget meegeven aan `get_price`.
+- **`get_price` met budget**: optioneel `budget_eur`. De tool geeft `binnen_budget` (totaal inclusief btw tegen het budget) en geeft het budget zelf bewust niet terug. Anders zou de controle op getallen dat bedrag als prijs doorlaten. Gemini mag het budget daarom ook niet als bedrag noemen ("boven je budget").
+- **Versie 4**: in de eerste test met versie 3 zette Gemini zelf zwaar gaas in het ontwerp (€ 877,49, boven het budget). Regel erbij: alleen wensen en extra's die de klant zelf kiest.
+- **Worker** twee keer uitgerold met `npx wrangler deploy` in `worker/` (wrangler 4.86.0, Node 20.20 werkte). Live nu versie `90c86162-118f-4c5f-ab48-f9b07c293dd2` met prompt versie 4.
+- **Getest op de live site** in headless Chrome (puppeteer-core met de eigen Chrome, script buiten de repo), dezelfde twee berichten als de eerste test, één keer met versie 3 en drie keer met versie 4. Het verkeer naar de Worker is meegelezen, dus de tool-aanroepen zijn gezien.
+  - Budget: 3 van 3 goed. Elke keer `get_price` met `budget_eur: 800`. Twee keer € 781,90 "binnen je budget", één keer € 877,49 "boven je budget".
+  - Regen: 3 van 3 goed ("geen overdekte ren", medewerker aangeboden).
+  - Voorstellen: 3 van 3 goed, geen groet of voorstelzin meer.
+  - Geen console-fouten, geen tegengehouden antwoord, overal het label "AI (Gemini)".
+- **Nog niet goed** (staat ook in het testverslag): 1 van de 3 keer zette Gemini met versie 4 toch zwaar gaas erbij. Bij "een kleine tuin" gaf Gemini zelf `available_w_mm: 3000` door (verzonnen, veranderde het ontwerp niet). Eén keer schreef Gemini "twaalf vierkante meter" in woorden, en de controle op getallen leest alleen cijfers.
+- Screenshots (buiten de repo, in `Periode 2/Skills Lab/Eindpresentatie - Hok-Studio/bewijs/`): `ronde6-gemini-prompt3-live-chat.png` en `ronde6-gemini-prompt4-live-chat.png`. De oude `ronde6-gemini-live-chat.png` is de test van voor de wijziging.
+- **Testverslag**: tabel voor en na, en de drie punten die nog niet goed zijn.
+
 ## Werkafspraken
 
 - GitHub-account Freekvrijn. Zet `env -u GH_CONFIG_DIR` voor elke `gh`-opdracht en voor `git push`.
