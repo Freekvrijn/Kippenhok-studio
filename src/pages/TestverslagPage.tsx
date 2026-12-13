@@ -166,13 +166,26 @@ export function TestverslagPage() {
 
       <section aria-labelledby="gemini-titel" className="space-y-3">
         <h2 id="gemini-titel" className="text-xl font-bold">
-          Gemini (nog niet live)
+          Gemini (live sinds 13 december)
         </h2>
         <p>
-          De koppeling met Gemini via een eigen Worker is gebouwd en getoetst met een nagemaakte Gemini, ook in headless
+          De koppeling met Gemini via een eigen Worker is eerst getoetst met een nagemaakte Gemini, ook in headless
           Chrome. De tools draaien in de browser met de prijsmotor, een verzonnen bedrag wordt tegengehouden, e-mail en
-          telefoon gaan niet mee, en zonder Worker antwoordt de AI-demo. Met de echte Gemini is nog niet getest.
+          telefoon gaan niet mee, en zonder Worker antwoordt de AI-demo.
         </p>
+        <p>
+          Op 13 december staat de echte Gemini (gemini-3.5-flash-lite) live. Eerste test op de live site in headless
+          Chrome, twee berichten: &quot;Ik heb 4 kippen en een kleine tuin&quot; en &quot;budget ongeveer 800 euro, ze
+          moeten er ook bij regen goed uit kunnen&quot;. Gemini gebruikte de tools en stelde het Starterhok voor (nachthok
+          1,5 × 0,9 m, ren 2 × 6 m). In de tekst en op de kaart stond hetzelfde bedrag, € 860,55, uit de prijsmotor. Alle
+          antwoorden hadden het label &quot;AI (Gemini)&quot;.
+        </p>
+        <p>Wat nog beter moet, gezien in die test:</p>
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Het voorstel valt boven het budget van 800 euro, maar dat zegt Gemini niet.</li>
+          <li>Op de wens &quot;ook bij regen naar buiten&quot; gaat Gemini niet in.</li>
+          <li>In het tweede antwoord stelt Gemini zich opnieuw voor, terwijl dat al gebeurd was.</li>
+        </ul>
       </section>
 
       <section aria-labelledby="toetsen-titel" className="space-y-3">

@@ -1,6 +1,6 @@
 # Status
 
-Laatst bijgewerkt: 13 december 2026, na ronde 6 (voorbereid, nog niet uitgerold). Ronde 1 tot en met 5 zijn af en live. Volgende stap: de Worker uitrollen (Freek, stappen hieronder) en de slotronde.
+Laatst bijgewerkt: 13 december 2026, na ronde 6 (live met de echte Gemini). Ronde 1 tot en met 6 zijn af en live. Volgende stap: de systeemprompt verbeteren op de drie punten uit de eerste echte test (zie ronde 6), een knop "Vraag de AI" in de configurator, en de slotronde.
 
 Dit bestand is het startpunt voor een nieuwe sessie. Lees daarna `README.md`, `docs/ADR/0001-statische-demo-op-github-pages.md` en `OPEN_QUESTIONS.md`.
 
@@ -17,7 +17,7 @@ Een werkende en eerlijke demo van de Hok-Studio, live op GitHub Pages, vóór di
 | 3 | Klant: advies-chat met demo-AI, wizard met 2D-schets, live prijs, aanvraag, offertepagina | Af |
 | 4 | Medewerker en beheer: inbox, controleweergave, goedkeuren of tegenhouden, auditlog, catalogus, dashboard | Af |
 | 5 | Testverslag en "Over dit project", controle op toegankelijkheid | Af |
-| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Klaar, nog niet uitgerold: wacht op het account en de sleutel van Freek |
+| 6 | Gemini via een Cloudflare Worker, met terugval op de demo-AI | Af en live sinds 13 december (Worker `https://hok-studio-ai.freekvanrijn.workers.dev`) |
 | 7 | 3D, alleen als er tijd over is | Af: 3D-studio op basis van het prototype van Jorn, met stap voor stap bouwen (op verzoek van Freek naar voren gehaald) |
 | Slot | Portfolio `mindsetandgrowth` bijwerken en "Stand van zaken" in de AGENTS.md van het vak | Nog niet begonnen |
 
@@ -181,6 +181,16 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Het testverslag heeft een kort blok "Gemini (nog niet live)". Nieuwe aanname A23.
 - **Live** (13 december): commit `1168727`, run 49100961221 groen. Gecontroleerd met `curl`: de pagina, `index-Kf6sp5QB.js` en `index-DeKugcpc.css` geven 200. De live bundel bevat geen Worker-adres, dus de chat draait live op de demo-AI. Let op: de workflow geeft nu een lege `VITE_AI_WORKER_URL` mee, daardoor wijkt de hash af van een lokale `npm run build`. Met `VITE_AI_WORKER_URL= npm run build` is hij gelijk.
 
+## Ronde 6 live met de echte Gemini (13 december 2026)
+
+- Freek heeft de Worker uitgerold (`hok-studio-ai`, account-subdomein `freekvanrijn.workers.dev`) en de sleutel als geheim `GEMINI_API_KEY` gezet. Bij de eerste poging kreeg het geheim de sleutel als naam. Daarna is `GEMINI_API_KEY` goed gezet. Het verkeerd genoemde geheim stond bij de laatste controle nog in de lijst. Het doet niets, maar mag weg via het Cloudflare-dashboard, en de sleutel die als naam is gebruikt hoort in Google AI Studio ingetrokken te worden.
+- Worker getest met `curl` en Origin `https://freekvanrijn.nl`: HTTP 200, antwoord van `gemini-3.5-flash-lite`. Het model bestaat dus.
+- Repository-variabele `VITE_AI_WORKER_URL` gezet, uitgerold met run 49102640600 (groen). Pagina, `index-DtJ2n6jN.js` en `index-DeKugcpc.css` gaven 200, en het Worker-adres zit in de live bundel.
+- Live getest in headless Chrome op 1280 px, twee berichten: "Ik heb 4 kippen en een kleine tuin. Wat raad je aan?" en "Mijn budget is ongeveer 800 euro en ze moeten er ook bij regen goed uit kunnen." Gemini gebruikte de tools en stelde het Starterhok voor (nachthok 1,5 × 0,9 m, ren 2 × 6 m). Tekst en kaart noemden hetzelfde bedrag, € 860,55. Drie keer het label "AI (Gemini)", geen "AI-demo". Tip uit de welzijnsregelset (zorgboeren.nl, staat in `regelsets.json`). Screenshot: `Periode 2/Skills Lab/Eindpresentatie - Hok-Studio/bewijs/ronde6-gemini-live-chat.png` (buiten de repo).
+- Gezien in die test, nog te verbeteren in de systeemprompt: (1) het voorstel valt boven het budget van 800 euro maar Gemini zegt dat niet, (2) op "ook bij regen naar buiten" gaat Gemini niet in, (3) in het tweede antwoord stelt Gemini zich opnieuw voor. Een nieuwe prompt vraagt ook een nieuwe `npx wrangler deploy` in `worker/`, want de Worker voegt de systeemprompt zelf toe.
+- Kleine fix: de zin onder een antwoord zei "alle 1 komen uit de prijs- of regelmotor". Nu "het getal komt" bij één getal en "alle N getallen komen" bij meer.
+- Testverslag: het blok heet nu "Gemini (live sinds 13 december)", met deze test en de drie verbeterpunten.
+
 ## Werkafspraken
 
 - GitHub-account Freekvrijn. Zet `env -u GH_CONFIG_DIR` voor elke `gh`-opdracht en voor `git push`.
@@ -201,9 +211,9 @@ Het deel voor de medewerker en de beheerder werkt. 183 toetsen, waarvan 36 nieuw
 - Bekijk de site op telefoon en laptop. Probeer stap 3 (het nachthok slepen) met een echte muis en met je vinger, en de medewerker: aanvraag openen, tegenhouden met een reden, goedkeuren en verzenden.
 - Doe de test op papier met een groepsgenoot met de twee klaargezette aanvragen. Die is nog niet gedaan. Zet de uitkomst daarna op de pagina Testverslag (blok "Test met mensen", in `src/pages/TestverslagPage.tsx`).
 
-### Gemini aanzetten (ronde 6)
+### Gemini aanzetten (ronde 6, gedaan op 13 december)
 
-Doe dit zelf in je eigen terminal. Plak de sleutel nooit in een chat, een bestand of de repo.
+Dit is gedaan. De stappen blijven staan voor als het opnieuw moet, bijvoorbeeld met een nieuwe sleutel. Doe dit zelf in je eigen terminal. Plak de sleutel nooit in een chat, een bestand of de repo.
 
 1. Maak een gratis account op dash.cloudflare.com.
 2. Maak een Gemini-sleutel in Google AI Studio, zonder betaalaccount. Kijk of `gemini-3.5-flash-lite` (in `worker/wrangler.toml`) nog in de modellijst staat. Zo niet, zet daar een ander stabiel model.

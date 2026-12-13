@@ -68,7 +68,9 @@ function Bericht({ message, onOpen }: { message: ChatMessage; onOpen: (card: Pro
           <p className="mt-2 text-xs font-semibold text-block">Tegengehouden door de controle op getallen.</p>
         ) : message.check && message.check.checked > 0 ? (
           <p className="mt-2 text-xs text-muted">
-            Controle op getallen: alle {message.check.checked} komen uit de prijs- of regelmotor of uit jouw bericht.
+            Controle op getallen:{' '}
+            {message.check.checked === 1 ? 'het getal komt' : `alle ${message.check.checked} getallen komen`} uit de
+            prijs- of regelmotor of uit jouw bericht.
           </p>
         ) : null}
         {message.tools && message.tools.length > 0 ? (
